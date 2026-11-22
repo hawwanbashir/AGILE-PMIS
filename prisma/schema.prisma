@@ -46,6 +46,9 @@ model School {
   updatedAt  DateTime          @updatedAt
   visits     MonitoringVisit[]
   projects   Project[]
+  populations SchoolPopulation[]
+  classes SchoolClass[]
+  assets SchoolAsset[]
   lga        Lga               @relation(fields: [lgaId], references: [id])
 
   @@index([lgaId])
@@ -139,4 +142,121 @@ enum VisitStatus {
   SUBMITTED
   REVIEWED
   REJECTED
+}
+
+
+model AcademicYear {
+  id        String             @id @default(cuid())
+  name      String             @unique
+  startDate DateTime?
+  endDate   DateTime?
+  active    Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  populations SchoolPopulation[]
+}
+
+
+model SchoolPopulation {
+  id              String   @id @default(cuid())
+  schoolId        String
+  academicYearId  String
+
+  maleStudents    Int      @default(0)
+  femaleStudents  Int      @default(0)
+  totalStudents   Int      @default(0)
+
+  maleTeachers    Int      @default(0)
+  femaleTeachers  Int      @default(0)
+  qualifiedTeachers   Int  @default(0)
+  unqualifiedTeachers Int  @default(0)
+  totalTeachers   Int      @default(0)
+
+  totalClassrooms     Int  @default(0)
+  functionalClassrooms Int @default(0)
+  damagedClassrooms   Int  @default(0)
+
+  waterAvailable      Boolean @default(false)
+  electricityAvailable Boolean @default(false)
+  toiletsAvailable    Boolean @default(false)
+
+  recordedAt      DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  school          School      @relation(fields: [schoolId], references: [id])
+  academicYear    AcademicYear @relation(fields: [academicYearId], references: [id])
+  classEnrollments SchoolClassEnrollment[]
+
+  @@unique([schoolId, academicYearId])
+  @@index([academicYearId])
+}
+
+
+model SchoolClassEnrollment {
+  id                 String   @id @default(cuid())
+  schoolPopulationId String
+  className          String
+  schoolClassId      String?
+
+  maleStudents       Int      @default(0)
+  femaleStudents     Int      @default(0)
+  totalStudents      Int      @default(0)
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  schoolPopulation SchoolPopulation @relation(fields: [schoolPopulationId], references: [id], onDelete: Cascade)
+  schoolClass SchoolClass? @relation(fields: [schoolClassId], references: [id], onDelete: SetNull)
+
+  @@unique([schoolPopulationId, className])
+  @@index([schoolPopulationId])
+}
+
+model SchoolClass {
+  id        String   @id @default(cuid())
+  schoolId  String
+  className String
+  level     String?
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  enrollments SchoolClassEnrollment[]
+
+  @@unique([schoolId, className])
+  @@index([schoolId])
+  @@index([schoolId, active])
+}
+
+model SchoolAsset {
+  id              String   @id @default(cuid())
+  assetCode       String   @unique
+  assetName       String
+  category        String
+  description     String?
+  schoolId        String
+
+  quantity        Int      @default(1)
+  acquisitionCost Decimal? @db.Decimal(18, 2)
+  acquisitionDate DateTime?
+  condition       String   @default("GOOD")
+  status          String   @default("ACTIVE")
+  location        String?
+
+  serialNumber    String?
+  supplier        String?
+  remarks         String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  school          School   @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId])
+  @@index([category])
+  @@index([condition])
+  @@index([status])
 }
