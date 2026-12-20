@@ -73,6 +73,7 @@ export async function PATCH(request:Request) {
    if(nextLgaId){const lga=await prisma.lga.findUnique({where:{id:nextLgaId},select:{id:true}});if(!lga)return NextResponse.json({error:"Selected LGA was not found."},{status:400});}
    data.lgaId=nextLgaId;
   }
+  if(LGA_SCOPED_ROLES.includes(data.role??existing.role)&&!(data.lgaId??existing.lgaId))return NextResponse.json({error:"An LGA assignment is required for this role."},{status:400});
   if(Object.keys(data).length===0)return NextResponse.json({error:"No supported changes were supplied."},{status:400});
   const updated=await prisma.$transaction(async tx=>{
    const user=await tx.user.update({where:{id},data,select:{id:true,fullName:true,email:true,role:true,lgaId:true,active:true,updatedAt:true}});
