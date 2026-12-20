@@ -2,6 +2,7 @@ import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { canAccessLga } from "@/lib/lga-authorization";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -24,11 +25,15 @@ export async function GET(request: NextRequest) {
     const lgaId = searchParams.get("lgaId");
     const schoolId = searchParams.get("schoolId");
 
+    if (lgaId && !canAccessLga(access.user.role, access.user.lgaId, lgaId)) return NextResponse.json({ error: "You cannot access analytics outside your assigned LGA." }, { status: 403 });
+    const scopedLgaId = access.user.role === "SUPER_ADMIN" || access.user.role === "STATE_COORDINATOR" || access.user.role === "AUDITOR" || access.user.role === "EXECUTIVE_VIEWER" ? lgaId : access.user.lgaId;
+    if (!scopedLgaId && !["SUPER_ADMIN", "STATE_COORDINATOR", "AUDITOR", "EXECUTIVE_VIEWER"].includes(access.user.role)) return NextResponse.json({ error: "Your account has no assigned LGA." }, { status: 403 });
+
     const populations = await prisma.schoolPopulation.findMany({
       where: {
         ...(academicYearId ? { academicYearId } : {}),
         ...(schoolId ? { schoolId } : {}),
-        ...(lgaId ? { school: { lgaId } } : {}),
+        ...((scopedLgaId) ? { school: { lgaId: scopedLgaId } } : {}),
       },
       include: {
         school: {
