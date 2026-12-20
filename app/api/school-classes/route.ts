@@ -2,6 +2,7 @@ import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { canAccessSchoolLga } from "@/lib/lga-authorization";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -28,6 +29,10 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { id: true, lgaId: true } });
+    if (!school) return NextResponse.json({ message: "Selected school was not found." }, { status: 404 });
+    if (!canAccessSchoolLga(access.user, school)) return NextResponse.json({ error: "You cannot access a school outside your assigned LGA." }, { status: 403 });
 
     const classes = await prisma.schoolClass.findMany({
       where: { schoolId },
@@ -78,7 +83,7 @@ export async function POST(request: NextRequest) {
 
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
-      select: { id: true },
+      select: { id: true, lgaId: true },
     });
 
     if (!school) {
@@ -87,6 +92,8 @@ export async function POST(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    if (!canAccessSchoolLga(access.user, school)) return NextResponse.json({ error: "You cannot create a class for a school outside your assigned LGA." }, { status: 403 });
 
     const existingClass = await prisma.schoolClass.findUnique({
       where: {
