@@ -21,6 +21,16 @@ model User {
   auditLogs    AuditLog[]
   visits       MonitoringVisit[]
   lga          Lga?              @relation(fields: [lgaId], references: [id])
+  budgetAllocationsCreated BudgetAllocation[] @relation("BudgetAllocationCreator")
+  budgetAllocationsApproved BudgetAllocation[] @relation("BudgetAllocationApprover")
+  expenditureRequestsCreated ExpenditureRequest[] @relation("ExpenditureRequester")
+  expenditureRequestsReviewed ExpenditureRequest[] @relation("ExpenditureReviewer")
+  vouchersCreated PaymentVoucher[] @relation("VoucherCreator")
+  vouchersApproved PaymentVoucher[] @relation("VoucherApprover")
+  reconciliationsPrepared BankReconciliation[] @relation("ReconciliationPreparer")
+  reconciliationsReviewed BankReconciliation[] @relation("ReconciliationReviewer")
+  ledgerEntriesCreated FinanceLedgerEntry[] @relation("LedgerEntryCreator")
+  ledgerEntriesPosted FinanceLedgerEntry[] @relation("LedgerEntryPoster")
 }
 
 model Lga {
@@ -31,6 +41,7 @@ model Lga {
   projects  Project[]
   schools   School[]
   users     User[]
+  budgetAllocations BudgetAllocation[]
 }
 
 model School {
