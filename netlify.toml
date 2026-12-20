@@ -3,3 +3,11 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Netlify deploy contexts. Keep secrets and database URLs in Netlify's UI,
+# never in this public repository.
+[context.production.environment]
+  AGILEMIS_ENV = "production"
+
+[context.develop.environment]
+  AGILEMIS_ENV = "staging"
