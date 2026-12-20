@@ -7,6 +7,7 @@ export async function GET() {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const lgas = await prisma.lga.findMany({
+      where: access.user.role === "SUPER_ADMIN" || access.user.role === "STATE_COORDINATOR" || access.user.role === "AUDITOR" || access.user.role === "EXECUTIVE_VIEWER" ? {} : { id: access.user.lgaId ?? "__NO_ASSIGNED_LGA__" },
       orderBy: {
         name: "asc",
       },
