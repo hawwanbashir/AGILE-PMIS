@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     if (allocation.status !== "APPROVED") return NextResponse.json({ error: "Expenditure requests require an approved budget allocation." }, { status: 409 });
     if (allocation.lgaId && !canAccessLga(access.user.role, access.user.lgaId, allocation.lgaId)) return NextResponse.json({ error: "You cannot request expenditure against this allocation." }, { status: 403 });
     const created = await prisma.$transaction(async tx => {
-      const item = await tx.expenditureRequest.create({ data: { requestCode, allocationId, title, justification, amountRequested: amount, requestedById: access.user.id } });
+      const item = await tx.expenditureRequest.create({ data: { requestCode, allocationId, title, justification, amountRequested: amount, requestedById: access.user.id, status: "SUBMITTED", submittedAt: new Date() } });
       await tx.auditLog.create({ data: { userId: access.user.id, action: "EXPENDITURE_REQUEST_CREATED", entity: "ExpenditureRequest", entityId: item.id, details: { requestCode, allocationId, amountRequested: amount } } });
       return item;
     });
@@ -64,7 +64,7 @@ export async function PATCH(request: Request) {
     if (!id || ![ExpenditureStatus.APPROVED, ExpenditureStatus.REJECTED].includes(status)) return NextResponse.json({ error: "Request ID and APPROVED or REJECTED status are required." }, { status: 400 });
     const existing = await prisma.expenditureRequest.findUnique({ where: { id }, include: { allocation: { select: { allocatedAmount: true, lgaId: true } } } });
     if (!existing) return NextResponse.json({ error: "Expenditure request was not found." }, { status: 404 });
-    if (existing.status !== ExpenditureStatus.SUBMITTED && existing.status !== ExpenditureStatus.DRAFT) return NextResponse.json({ error: "Only draft or submitted requests can be reviewed." }, { status: 409 });
+    if (existing.status !== ExpenditureStatus.SUBMITTED) return NextResponse.json({ error: "Only draft or submitted requests can be reviewed." }, { status: 409 });
     if (existing.allocation.lgaId && !canAccessLga(access.user.role, access.user.lgaId, existing.allocation.lgaId)) return NextResponse.json({ error: "You cannot review this request." }, { status: 403 });
     if (status === ExpenditureStatus.REJECTED && !reviewComment) return NextResponse.json({ error: "A rejection reason is required." }, { status: 400 });
     const approved = amountApproved ?? Number(existing.amountRequested);
