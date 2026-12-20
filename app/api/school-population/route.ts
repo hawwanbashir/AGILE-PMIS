@@ -1,3 +1,4 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -15,6 +16,8 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export async function GET(request: Request) {
+  const access = await authorizeApi("school_population.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const { searchParams } = new URL(request.url);
     const schoolId = searchParams.get("schoolId");
@@ -51,6 +54,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const access = await authorizeApi("school_population.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
 
