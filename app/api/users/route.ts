@@ -46,3 +46,39 @@ export async function POST(request:Request) {
   return NextResponse.json({user},{status:201});
  } catch(error:any){if(error?.code==="P2002")return NextResponse.json({error:"A user with this email already exists."},{status:409});console.error("Users POST error:",error);return NextResponse.json({error:"Unable to create user."},{status:500});}
 }
+
+export async function PATCH(request:Request) {
+ const access=await authorizeApi("users.manage");
+ if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+ try {
+  const body=await request.json();
+  const id=typeof body.id==="string"?body.id.trim():"";
+  if(!id)return NextResponse.json({error:"User ID is required."},{status:400});
+  if(id===access.user.id&&body.active===false)return NextResponse.json({error:"You cannot deactivate your own account."},{status:400});
+  const existing=await prisma.user.findUnique({where:{id},select:{id:true,role:true,lgaId:true,active:true}});
+  if(!existing)return NextResponse.json({error:"User was not found."},{status:404});
+  if(!isStateWideRole(access.user.role)&&existing.lgaId!==access.user.lgaId)return NextResponse.json({error:"You cannot manage a user outside your LGA."},{status:403});
+  const data:{active?:boolean;role?:UserRole;lgaId?:string|null;fullName?:string}={};
+  if(typeof body.active==="boolean")data.active=body.active;
+  if(typeof body.fullName==="string"&&body.fullName.trim())data.fullName=body.fullName.trim().slice(0,120);
+  if(body.role!==undefined){
+   if(!Object.values(UserRole).includes(body.role as UserRole))return NextResponse.json({error:"Select a valid system role."},{status:400});
+   if(body.role==="SUPER_ADMIN"&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a super administrator can assign the super administrator role."},{status:403});
+   data.role=body.role as UserRole;
+  }
+  if(body.lgaId!==undefined){
+   const nextLgaId=typeof body.lgaId==="string"&&body.lgaId.trim()?body.lgaId.trim():null;
+   if(LGA_SCOPED_ROLES.includes(data.role??existing.role)&&!nextLgaId)return NextResponse.json({error:"An LGA assignment is required for this role."},{status:400});
+   if(!isStateWideRole(access.user.role)&&nextLgaId!==access.user.lgaId)return NextResponse.json({error:"You cannot assign a user outside your LGA."},{status:403});
+   if(nextLgaId){const lga=await prisma.lga.findUnique({where:{id:nextLgaId},select:{id:true}});if(!lga)return NextResponse.json({error:"Selected LGA was not found."},{status:400});}
+   data.lgaId=nextLgaId;
+  }
+  if(Object.keys(data).length===0)return NextResponse.json({error:"No supported changes were supplied."},{status:400});
+  const updated=await prisma.$transaction(async tx=>{
+   const user=await tx.user.update({where:{id},data,select:{id:true,fullName:true,email:true,role:true,lgaId:true,active:true,updatedAt:true}});
+   await tx.auditLog.create({data:{userId:access.user.id,action:"USER_UPDATED",entity:"User",entityId:id,details:{changedFields:Object.keys(data)}}});
+   return user;
+  });
+  return NextResponse.json({user:updated});
+ }catch(error){console.error("Users PATCH error:",error);return NextResponse.json({error:"Unable to update user."},{status:500});}
+}
