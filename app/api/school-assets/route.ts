@@ -3,6 +3,7 @@ import { authorizeApi } from "@/lib/api-authorization";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { canAccessSchoolLga, schoolLgaFilter } from "@/lib/lga-authorization";
 export async function GET(request: NextRequest) {
   const access = await authorizeApi("school_assets.read");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     const assets = await prisma.schoolAsset.findMany({
       where: {
-        ...(schoolId ? { schoolId } : {}),
+        school: { ...schoolLgaFilter(access.user), ...(schoolId ? { id: schoolId } : {}) },
         ...(category ? { category } : {}),
         ...(status ? { status } : {}),
         ...(search
@@ -99,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     const school = await prisma.school.findUnique({
       where: { id: schoolId },
-      select: { id: true },
+      select: { id: true, lgaId: true },
     });
 
     if (!school) {
@@ -108,6 +109,8 @@ export async function POST(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    if (!canAccessSchoolLga(access.user, school)) return NextResponse.json({ error: "You cannot register an asset for a school outside your assigned LGA." }, { status: 403 });
 
     const asset = await prisma.schoolAsset.create({
       data: {

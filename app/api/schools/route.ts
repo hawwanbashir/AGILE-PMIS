@@ -2,6 +2,7 @@ import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { schoolLgaFilter, canAccessLga } from "@/lib/lga-authorization";
 
 // GET: Retrieve all registered schools
 export async function GET() {
@@ -9,6 +10,7 @@ export async function GET() {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const schools = await prisma.school.findMany({
+      where: schoolLgaFilter(access.user),
       include: {
         lga: true,
       },
@@ -57,6 +59,10 @@ export async function POST(request: Request) {
         { error: "School name, school code and LGA are required." },
         { status: 400 }
       );
+    }
+
+    if (!canAccessLga(access.user.role, access.user.lgaId, lgaId.trim())) {
+      return NextResponse.json({ error: "You cannot register a school outside your assigned LGA." }, { status: 403 });
     }
 
     const school = await prisma.school.create({
