@@ -61,7 +61,7 @@ export async function PATCH(request: Request) {
     const status = body.status as ExpenditureStatus;
     const reviewComment = typeof body.reviewComment === "string" ? body.reviewComment.trim() : "";
     const amountApproved = body.amountApproved === undefined ? undefined : Number(body.amountApproved);
-    if (!id || ![ExpenditureStatus.APPROVED, ExpenditureStatus.REJECTED].includes(status)) return NextResponse.json({ error: "Request ID and APPROVED or REJECTED status are required." }, { status: 400 });
+    if (!id || (status !== ExpenditureStatus.APPROVED && status !== ExpenditureStatus.REJECTED)) return NextResponse.json({ error: "Request ID and APPROVED or REJECTED status are required." }, { status: 400 });
     const existing = await prisma.expenditureRequest.findUnique({ where: { id }, include: { allocation: { select: { allocatedAmount: true, lgaId: true } } } });
     if (!existing) return NextResponse.json({ error: "Expenditure request was not found." }, { status: 404 });
     if (existing.status !== ExpenditureStatus.SUBMITTED) return NextResponse.json({ error: "Only draft or submitted requests can be reviewed." }, { status: 409 });
