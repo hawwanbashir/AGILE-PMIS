@@ -11,6 +11,8 @@ export const PERMISSIONS = [
   "academic_years.manage",
   "projects.read",
   "projects.manage",
+  "workplans.read",
+  "workplans.manage",
   "monitoring.read",
   "monitoring.submit",
   "monitoring.review",
@@ -39,13 +41,13 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "dashboard.read", "schools.read", "schools.manage",
     "school_population.read", "school_population.manage",
     "school_assets.read", "school_assets.manage", "academic_years.manage",
-    "projects.read", "projects.manage", "monitoring.read", "monitoring.review",
+    "projects.read", "projects.manage", "workplans.read", "workplans.manage", "monitoring.read", "monitoring.review",
     "finance.read", "finance.manage", "procurement.read", "safeguarding.read",
     "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify", "users.read", "users.manage", "audit.read", "reports.read",
   ],
   PROJECT_MANAGER: [
     "dashboard.read", "schools.read", "school_population.read",
-    "school_assets.read", "projects.read", "projects.manage",
+    "school_assets.read", "projects.read", "projects.manage", "workplans.read", "workplans.manage",
     "monitoring.read", "monitoring.review", "procurement.read",
     "reports.read",
   ],
@@ -59,7 +61,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   M_AND_E_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
-    "school_assets.read", "projects.read", "monitoring.read",
+    "school_assets.read", "projects.read", "workplans.read", "monitoring.read",
     "monitoring.submit", "monitoring.review", "beneficiaries.read", "beneficiaries.verify", "reports.read",
   ],
   SAFEGUARDING_OFFICER: [
@@ -69,7 +71,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   LGA_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_population.manage", "school_assets.read", "school_assets.manage",
-    "projects.read", "monitoring.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify",
+    "projects.read", "workplans.read", "monitoring.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify",
     "reports.read",
   ],
   SCHOOL_HEAD: [
