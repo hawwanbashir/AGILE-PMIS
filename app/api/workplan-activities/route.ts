@@ -34,7 +34,7 @@ export async function POST(request:Request){
    const lga=await tx.lga.findUnique({where:{id:lgaId},select:{id:true}});if(!lga)throw new Error("LGA_NOT_FOUND");
    const created=await tx.$queryRaw<Array<Record<string,unknown>>>`
     INSERT INTO "WorkplanActivity" ("id","workplanId","activityCode","title","description","implementationUnit","responsibleUserId","lgaId","period","startDate","endDate","plannedTarget","status","physicalProgress","estimatedCost","actualCost","createdAt","updatedAt")
-    VALUES (${id},${workplanId},${activityCode},${title},${str(body.description,2000)||null},${str(body.implementationUnit,160)||null},${str(body.responsibleUserId,80)||null},${lgaId},${period}::"WorkplanPeriod",${startDate},${endDate},${str(body.plannedTarget,500)||null},'PENDING',${physicalProgress},${estimatedCost},0,NOW(),NOW())
+    VALUES (${id},${workplanId},${activityCode},${title},${str(body.description,2000)||null},${str(body.implementationUnit,160)||null},${str(body.responsibleUserId,80)||null},${lgaId},${period}::"WorkplanPeriod",${startDate},${endDate},${str(body.plannedTarget,500)||null},'PLANNED'::"WorkplanActivityStatus",${physicalProgress},${estimatedCost},0,NOW(),NOW())
     RETURNING "id","workplanId","activityCode","title","lgaId","period","status","physicalProgress","estimatedCost"`;
    await tx.auditLog.create({data:{userId:access.user.id,action:"WORKPLAN_ACTIVITY_CREATED",entity:"WorkplanActivity",entityId:id,details:{workplanId,activityCode,lgaId}}});
    return created[0];
