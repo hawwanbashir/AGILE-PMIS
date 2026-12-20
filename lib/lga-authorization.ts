@@ -1,5 +1,4 @@
 import { UserRole } from "@prisma/client";
-import type { SessionUser } from "@/lib/auth";
 
 const STATE_WIDE_ROLES: readonly UserRole[] = [
   "SUPER_ADMIN", "STATE_COORDINATOR", "AUDITOR", "EXECUTIVE_VIEWER",
@@ -13,7 +12,7 @@ export function canAccessLga(role: UserRole, userLgaId: string | null, targetLga
   return isStateWideRole(role) || Boolean(userLgaId && userLgaId === targetLgaId);
 }
 
-export function schoolLgaFilter(user: Pick<SessionUser, "role" | "lgaId">) {
+export function schoolLgaFilter(user: { role: UserRole; lgaId: string | null }) {
   return isStateWideRole(user.role) ? {} : { lgaId: user.lgaId ?? "__NO_ASSIGNED_LGA__" };
 }
 
