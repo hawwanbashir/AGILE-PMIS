@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
-import { isStateWideRole } from "@/lib/lga-authorization";
 
 const clean=(v:unknown,max=1000)=>typeof v==="string"?v.trim().slice(0,max):"";
 
