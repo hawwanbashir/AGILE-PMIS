@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { UserRole } from "@prisma/client";
+import bcrypt from "bcryptjs";
+import { prisma } from "@/lib/prisma";
+import { authorizeApi } from "@/lib/api-authorization";
+import { isStateWideRole } from "@/lib/lga-authorization";
+
+const LGA_SCOPED_ROLES: UserRole[] = [
+  "PROJECT_MANAGER", "FINANCE_OFFICER", "PROCUREMENT_OFFICER",
+  "M_AND_E_OFFICER", "SAFEGUARDING_OFFICER", "LGA_OFFICER",
+  "SCHOOL_HEAD", "FIELD_OFFICER",
+];
+
+export async function GET() {
+  const access = await authorizeApi("users.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  try {
+    const users = await prisma.user.findMany({
+      where: isStateWideRole(access.user.role) ? {} : { lgaId: access.user.lgaId ?? "__NO_ASSIGNED_LGA__" },
+      select: {
+        id: true, fullName: true, email: true, role: true,
+        lgaId: true, active: true, createdAt: true, updatedAt: true,
+        lga: { select: { id: true, name: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ users });
+  } catch (error) {
+    console.error("Users GET error:", error);
+    return NextResponse.json({ error: "Unable to retrieve users." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const access = await authorizeApi("users.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  try {
+    const body = await request.json();
+    const fullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const role = body.role as UserRole;
+    const lgaId = typeof body.lgaId === "string" && body.lgaId.trim() ? body.lgaId.trim() : null;
+
+    if (!fullName || fullName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: "Provide a valid full name and email address." }, { status: 400 });
+    }
+    if (password.length < 12 || password.length > 128) {
+      return NextResponse.json({ error: "Password must be between 12 and 128 characters." }, { status: 400 });
+    }
+    if (!Object.values(UserRole).includes(role)) {
+      return NextResponse.json({ error: "Select a valid system role." }, { status: 400 });
+    }
+    if (role === "SUPER_ADMIN" && access.user.role !== "SUPER_ADMIN") {
+      return NextResponse.json({ error: "Only a super administrator can create another super administrator." }, { status: 403 });
+    }
+    if (LGA_SCOPED_ROLES.includes(role) && !lgaId) {
+      return NextResponse.json({ error: "An LGA assignment is required for this role." }, { status: 400 });
+    }
+    if (!isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
+      return NextResponse.json({ error: "You cannot assign a user outside your LGA." }, { status: 403 });
+    }
+    if (lgaId) {
+      const lga = await prisma.lga.findUnique({ where: { id: lgaId }, select: { id: true } });
+      if (!lga) return NextResponse.json({ error: "Selected LGA was not found." }, { status: 400 });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: { fullName, email, passwordHash, role, lgaId },
+        select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true, createdAt: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          userId: access.user.id, action: "USER_CREATED", entity: "User",
+          entityId: created.id,
+          details: { email: created.email, role: created.role, lgaId: created.lgaId },
+        },
+      });
+      return created;
+    });
+    return NextResponse.json({ user }, { status: 201 });
+  } catch (error: any) {
+    if (error?.code === "P2002") return NextResponse.json({ error: "A user with this email already exists." }, { status: 409 });
+    console.error("Users POST error:", error);
+    return NextResponse.json({ error: "Unable to create user." }, { status: 500 });
+  }
+}
