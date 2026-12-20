@@ -8,7 +8,7 @@ export function isStateWideRole(role: string): boolean {
   return STATE_WIDE_ROLES.some((item) => item === role);
 }
 
-export function canAccessLga(role: UserRole, userLgaId: string | null, targetLgaId: string): boolean {
+export function canAccessLga(role: string, userLgaId: string | null, targetLgaId: string): boolean {
   return isStateWideRole(role) || Boolean(userLgaId && userLgaId === targetLgaId);
 }
 
@@ -17,7 +17,7 @@ export function schoolLgaFilter(user: { role: string; lgaId: string | null }) {
 }
 
 export function canAccessSchoolLga(
-  user: Pick<SessionUser, "role" | "lgaId">,
+  user: { role: string; lgaId: string | null },
   school: { lgaId: string } | null | undefined,
 ): boolean {
   return Boolean(school && canAccessLga(user.role, user.lgaId, school.lgaId));
