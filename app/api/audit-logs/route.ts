@@ -12,7 +12,7 @@ export async function GET(request:Request) {
   const limit=Number.isInteger(requestedLimit)?Math.min(Math.max(requestedLimit,1),100):50;
   const cursor=searchParams.get("cursor");
   const logs=await prisma.auditLog.findMany({
-   where:isStateWideRole(access.user.role)?{}:{user:{lgaId:access.user.lgaId??"__NO_ASSIGNED_LGA__"}},
+   where:isStateWideRole(access.user.role)?{}:{user:{is:{lgaId:access.user.lgaId??"__NO_ASSIGNED_LGA__"}}},
    take:limit+1,...(cursor?{skip:1,cursor:{id:cursor}}:{}),
    orderBy:[{createdAt:"desc"},{id:"desc"}],
    select:{id:true,action:true,entity:true,entityId:true,details:true,ipAddress:true,createdAt:true,user:{select:{id:true,fullName:true,email:true,role:true,lgaId:true}}},
