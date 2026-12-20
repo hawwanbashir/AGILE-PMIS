@@ -1,3 +1,4 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -14,6 +15,8 @@ if (process.env.NODE_ENV !== "production") {
 }
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeApi("school_population.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const { searchParams } = new URL(request.url);
 

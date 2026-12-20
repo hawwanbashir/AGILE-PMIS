@@ -1,3 +1,4 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -15,6 +16,8 @@ if (process.env.NODE_ENV !== "production") {
 
 // GET: Retrieve class enrolment records for a school and academic year
 export async function GET(request: NextRequest) {
+  const access = await authorizeApi("school_population.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const { searchParams } = new URL(request.url);
 
@@ -115,6 +118,8 @@ export async function GET(request: NextRequest) {
 
 // POST: Save class-by-class enrolment records
 export async function POST(request: NextRequest) {
+  const access = await authorizeApi("school_population.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
 

@@ -1,3 +1,4 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -16,6 +17,8 @@ if (process.env.NODE_ENV !== "production") {
 
 // GET: Retrieve all academic years
 export async function GET() {
+  const access = await authorizeApi("schools.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const academicYears = await prisma.academicYear.findMany({
       orderBy: {
@@ -36,6 +39,8 @@ export async function GET() {
 
 // POST: Create a new academic year
 export async function POST(request: Request) {
+  const access = await authorizeApi("academic_years.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
 

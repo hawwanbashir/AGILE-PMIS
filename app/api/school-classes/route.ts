@@ -1,3 +1,4 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
@@ -15,6 +16,8 @@ if (process.env.NODE_ENV !== "production") {
 
 // GET: Retrieve classes belonging to a school
 export async function GET(request: NextRequest) {
+  const access = await authorizeApi("schools.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const { searchParams } = new URL(request.url);
     const schoolId = searchParams.get("schoolId");
@@ -43,6 +46,8 @@ export async function GET(request: NextRequest) {
 
 // POST: Create a class for a school
 export async function POST(request: NextRequest) {
+  const access = await authorizeApi("schools.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
 

@@ -1,9 +1,12 @@
+import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 // GET: Retrieve all registered schools
 export async function GET() {
+  const access = await authorizeApi("schools.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const schools = await prisma.school.findMany({
       include: {
@@ -27,6 +30,8 @@ export async function GET() {
 
 // POST: Register a new school
 export async function POST(request: Request) {
+  const access = await authorizeApi("schools.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
 
