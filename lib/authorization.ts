@@ -68,7 +68,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   LGA_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_population.manage", "school_assets.read", "school_assets.manage",
-    "projects.read", "monitoring.read", "monitoring.submit", "beneficiaries.read",
+    "projects.read", "monitoring.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage",
     "reports.read",
   ],
   SCHOOL_HEAD: [
