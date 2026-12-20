@@ -3,3 +3,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Staging deploys must use staging-only runtime configuration.
+# Keep DATABASE_URL, DIRECT_URL, and all secrets in Netlify environment variables.
+[context.staging.environment]
+  AGILEMIS_ENV = "staging"
