@@ -2,6 +2,7 @@ import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
 import { PrismaClient } from "@prisma/client";
+import { canAccessSchoolLga } from "@/lib/lga-authorization";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -45,6 +46,8 @@ export async function GET(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    if (!canAccessSchoolLga(access.user, school)) return NextResponse.json({ error: "You cannot access a school outside your assigned LGA." }, { status: 403 });
 
     const population = await prisma.schoolPopulation.findUnique({
       where: {
@@ -157,6 +160,8 @@ export async function POST(request: NextRequest) {
         { status: 404 }
       );
     }
+
+    if (!canAccessSchoolLga(access.user, school)) return NextResponse.json({ error: "You cannot update a school outside your assigned LGA." }, { status: 403 });
 
     const population = await prisma.schoolPopulation.findUnique({
       where: {
