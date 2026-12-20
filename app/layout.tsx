@@ -12,6 +12,7 @@ const navigation = [
   { href: "/schools", label: "Schools" },
   { href: "/school-analytics", label: "Analytics" },
   { href: "/projects", label: "Projects" },
+  { href: "/workplans", label: "Workplans" },
   { href: "/monitoring", label: "Monitoring" },
   { href: "/finance", label: "Finance" },
   { href: "/school-assets", label: "Assets" },
