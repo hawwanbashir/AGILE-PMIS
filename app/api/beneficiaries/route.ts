@@ -1,0 +1,128 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import { authorizeApi } from "@/lib/api-authorization";
+import { isStateWideRole } from "@/lib/lga-authorization";
+
+const text = (value: unknown, max = 160) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+export async function GET(request: Request) {
+  const access = await authorizeApi("beneficiaries.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+
+  const url = new URL(request.url);
+  const status = text(url.searchParams.get("status"), 30);
+  const lgaId = text(url.searchParams.get("lgaId"), 80);
+  const search = text(url.searchParams.get("search"), 100);
+  if (lgaId && !isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
+    return NextResponse.json({ error: "You cannot access beneficiaries outside your assigned LGA." }, { status: 403 });
+  }
+
+  try {
+    const rows = await prisma.$queryRaw<Array<Record<string, unknown>>>`
+      SELECT b."id", b."beneficiaryCode", b."firstName", b."middleName", b."lastName",
+        b."gender", b."dateOfBirth", b."phone", b."ward", b."community",
+        b."vulnerabilityCategory", b."interventionType", b."registrationStatus",
+        b."householdId", b."lgaId", b."createdAt", l."name" AS "lgaName",
+        h."householdCode", h."headName"
+      FROM "Beneficiary" b
+      JOIN "Lga" l ON l."id" = b."lgaId"
+      LEFT JOIN "Household" h ON h."id" = b."householdId"
+      WHERE (${isStateWideRole(access.user.role) ? null : access.user.lgaId}::text IS NULL
+        OR b."lgaId" = ${isStateWideRole(access.user.role) ? null : access.user.lgaId})
+        AND (${lgaId || null}::text IS NULL OR b."lgaId" = ${lgaId || null})
+        AND (${status || null}::text IS NULL OR b."registrationStatus" = ${status || null})
+        AND (${search || null}::text IS NULL OR
+          concat_ws(' ', b."firstName", b."middleName", b."lastName", b."beneficiaryCode", b."phone") ILIKE '%' || ${search || null} || '%')
+      ORDER BY b."createdAt" DESC
+      LIMIT 500
+    `;
+    return NextResponse.json({ beneficiaries: rows });
+  } catch (error) {
+    console.error("Beneficiary GET error:", error);
+    return NextResponse.json({ error: "Unable to retrieve beneficiary records." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const access = await authorizeApi("beneficiaries.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+
+  try {
+    const body = await request.json();
+    const firstName = text(body.firstName, 80);
+    const middleName = text(body.middleName, 80) || null;
+    const lastName = text(body.lastName, 80);
+    const gender = text(body.gender, 20).toUpperCase();
+    const lgaId = text(body.lgaId, 80);
+    const interventionType = text(body.interventionType, 80);
+    const beneficiaryCode = text(body.beneficiaryCode, 40).toUpperCase();
+    const householdId = text(body.householdId, 80) || null;
+    const dateOfBirth = text(body.dateOfBirth, 30) || null;
+    const phone = text(body.phone, 30) || null;
+    const ward = text(body.ward, 100) || null;
+    const community = text(body.community, 100) || null;
+    const address = text(body.address, 240) || null;
+    const vulnerabilityCategory = text(body.vulnerabilityCategory, 100) || null;
+
+    if (!firstName || !lastName || !lgaId || !interventionType || !beneficiaryCode) {
+      return NextResponse.json({ error: "First name, last name, beneficiary code, intervention type and LGA are required." }, { status: 400 });
+    }
+    if (!["FEMALE", "MALE", "OTHER", "UNSPECIFIED"].includes(gender)) {
+      return NextResponse.json({ error: "Select a valid gender value." }, { status: 400 });
+    }
+    if (!isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
+      return NextResponse.json({ error: "You cannot register a beneficiary outside your assigned LGA." }, { status: 403 });
+    }
+    if (dateOfBirth && Number.isNaN(Date.parse(dateOfBirth))) {
+      return NextResponse.json({ error: "Date of birth is invalid." }, { status: 400 });
+    }
+
+    const id = randomUUID();
+    const created = await prisma.$transaction(async (tx) => {
+      const lga = await tx.lga.findUnique({ where: { id: lgaId }, select: { id: true } });
+      if (!lga) throw new Error("INVALID_LGA");
+      if (householdId) {
+        const household = await tx.$queryRaw<Array<{ id: string; lgaId: string }>>`
+          SELECT "id", "lgaId" FROM "Household" WHERE "id" = ${householdId} LIMIT 1
+        `;
+        if (!household[0] || household[0].lgaId !== lgaId) throw new Error("INVALID_HOUSEHOLD");
+      }
+      const result = await tx.$queryRaw<Array<Record<string, unknown>>>`
+        INSERT INTO "Beneficiary" (
+          "id", "beneficiaryCode", "firstName", "middleName", "lastName", "gender",
+          "dateOfBirth", "phone", "ward", "community", "address", "vulnerabilityCategory",
+          "interventionType", "registrationStatus", "householdId", "lgaId", "registeredById",
+          "createdAt", "updatedAt"
+        ) VALUES (
+          ${id}, ${beneficiaryCode}, ${firstName}, ${middleName}, ${lastName}, ${gender},
+          ${dateOfBirth ? new Date(dateOfBirth) : null}, ${phone}, ${ward}, ${community},
+          ${address}, ${vulnerabilityCategory}, ${interventionType}, 'PENDING',
+          ${householdId}, ${lgaId}, ${access.user.id}, NOW(), NOW()
+        ) RETURNING "id", "beneficiaryCode", "firstName", "middleName", "lastName",
+          "gender", "registrationStatus", "interventionType", "lgaId", "createdAt"
+      `;
+      await tx.auditLog.create({
+        data: {
+          userId: access.user.id,
+          action: "BENEFICIARY_REGISTERED",
+          entity: "Beneficiary",
+          entityId: id,
+          details: { beneficiaryCode, lgaId, interventionType },
+        },
+      });
+      return result[0];
+    });
+    return NextResponse.json({ beneficiary: created }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "INVALID_LGA") {
+      return NextResponse.json({ error: "The selected LGA was not found." }, { status: 400 });
+    }
+    if (error instanceof Error && error.message === "INVALID_HOUSEHOLD") {
+      return NextResponse.json({ error: "The selected household does not exist in the selected LGA." }, { status: 400 });
+    }
+    console.error("Beneficiary POST error:", error);
+    return NextResponse.json({ error: "Unable to register beneficiary. Check that the beneficiary code is unique." }, { status: 500 });
+  }
+}
