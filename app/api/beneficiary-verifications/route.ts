@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/lib/prisma";
+import { authorizeApi } from "@/lib/api-authorization";
+import { isStateWideRole } from "@/lib/lga-authorization";
+const clean = (v: unknown, max = 500) => typeof v === "string" ? v.trim().slice(0, max) : "";
+export async function GET(request: Request) {
+ const access=await authorizeApi("beneficiaries.read"); if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+ const url=new URL(request.url), status=clean(url.searchParams.get("status"),30), beneficiaryId=clean(url.searchParams.get("beneficiaryId"),80);
+ try {
+  const rows=await prisma.$queryRaw<Array<Record<string,unknown>>>`
+   SELECT v."id",v."beneficiaryId",v."verificationType",v."status",v."findings",v."recommendations",v."verifiedAt",v."createdAt",b."beneficiaryCode",b."firstName",b."lastName",b."lgaId",u."fullName" AS "officerName"
+   FROM "BeneficiaryVerification" v JOIN "Beneficiary" b ON b."id"=v."beneficiaryId" JOIN "User" u ON u."id"=v."officerId"
+   WHERE (${isStateWideRole(access.user.role)?null:access.user.lgaId}::text IS NULL OR b."lgaId"=${isStateWideRole(access.user.role)?null:access.user.lgaId})
+   AND (${status||null}::text IS NULL OR v."status"=${status||null})
+   AND (${beneficiaryId||null}::text IS NULL OR v."beneficiaryId"=${beneficiaryId||null})
+   ORDER BY v."createdAt" DESC LIMIT 500`;
+  return NextResponse.json({verifications:rows});
+ } catch(error){console.error("Beneficiary verification GET error:",error);return NextResponse.json({error:"Unable to retrieve verification records."},{status:500});}
+}
+export async function POST(request:Request){
+ const access=await authorizeApi("beneficiaries.verify");if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+ try{
+  const body=await request.json(), beneficiaryId=clean(body.beneficiaryId,80), verificationType=clean(body.verificationType,80), status=clean(body.status,20).toUpperCase(), findings=clean(body.findings,2000)||null, recommendations=clean(body.recommendations,2000)||null;
+  if(!beneficiaryId||!verificationType||!["VERIFIED","REJECTED"].includes(status))return NextResponse.json({error:"Beneficiary, verification type and a VERIFIED or REJECTED decision are required."},{status:400});
+  const id=randomUUID();
+  const result=await prisma.$transaction(async tx=>{
+   const beneficiary=await tx.$queryRaw<Array<{id:string;lgaId:string}>>`SELECT "id","lgaId" FROM "Beneficiary" WHERE "id"=${beneficiaryId} LIMIT 1`;
+   if(!beneficiary[0])throw new Error("NOT_FOUND");
+   if(!isStateWideRole(access.user.role)&&beneficiary[0].lgaId!==access.user.lgaId)throw new Error("FORBIDDEN");
+   const row=await tx.$queryRaw<Array<Record<string,unknown>>>`
+    INSERT INTO "BeneficiaryVerification" ("id","beneficiaryId","officerId","verificationType","status","findings","recommendations","verifiedAt","createdAt","updatedAt")
+    VALUES (${id},${beneficiaryId},${access.user.id},${verificationType},${status},${findings},${recommendations},NOW(),NOW(),NOW())
+    RETURNING "id","beneficiaryId","verificationType","status","verifiedAt"`;
+   await tx.$executeRaw`UPDATE "Beneficiary" SET "registrationStatus"=${status},"updatedAt"=NOW() WHERE "id"=${beneficiaryId}`;
+   await tx.auditLog.create({data:{userId:access.user.id,action:"BENEFICIARY_VERIFIED",entity:"Beneficiary",entityId:beneficiaryId,details:{verificationType,status}}});
+   return row[0];
+  });
+  return NextResponse.json({verification:result},{status:201});
+ }catch(error){
+  if(error instanceof Error&&error.message==="NOT_FOUND")return NextResponse.json({error:"Beneficiary not found."},{status:404});
+  if(error instanceof Error&&error.message==="FORBIDDEN")return NextResponse.json({error:"You cannot verify a beneficiary outside your assigned LGA."},{status:403});
+  console.error("Beneficiary verification POST error:",error);return NextResponse.json({error:"Unable to save beneficiary verification."},{status:500});
+ }
+}
