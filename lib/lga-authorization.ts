@@ -4,15 +4,15 @@ const STATE_WIDE_ROLES: readonly UserRole[] = [
   "SUPER_ADMIN", "STATE_COORDINATOR", "AUDITOR", "EXECUTIVE_VIEWER",
 ];
 
-export function isStateWideRole(role: UserRole): boolean {
-  return STATE_WIDE_ROLES.includes(role);
+export function isStateWideRole(role: string): boolean {
+  return STATE_WIDE_ROLES.some((item) => item === role);
 }
 
 export function canAccessLga(role: UserRole, userLgaId: string | null, targetLgaId: string): boolean {
   return isStateWideRole(role) || Boolean(userLgaId && userLgaId === targetLgaId);
 }
 
-export function schoolLgaFilter(user: { role: UserRole; lgaId: string | null }) {
+export function schoolLgaFilter(user: { role: string; lgaId: string | null }) {
   return isStateWideRole(user.role) ? {} : { lgaId: user.lgaId ?? "__NO_ASSIGNED_LGA__" };
 }
 
