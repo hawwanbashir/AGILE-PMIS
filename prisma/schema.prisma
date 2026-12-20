@@ -21,6 +21,16 @@ model User {
   auditLogs    AuditLog[]
   visits       MonitoringVisit[]
   lga          Lga?              @relation(fields: [lgaId], references: [id])
+  budgetAllocationsCreated BudgetAllocation[] @relation("BudgetAllocationCreator")
+  budgetAllocationsApproved BudgetAllocation[] @relation("BudgetAllocationApprover")
+  expenditureRequestsCreated ExpenditureRequest[] @relation("ExpenditureRequester")
+  expenditureRequestsReviewed ExpenditureRequest[] @relation("ExpenditureReviewer")
+  vouchersCreated PaymentVoucher[] @relation("VoucherCreator")
+  vouchersApproved PaymentVoucher[] @relation("VoucherApprover")
+  reconciliationsPrepared BankReconciliation[] @relation("ReconciliationPreparer")
+  reconciliationsReviewed BankReconciliation[] @relation("ReconciliationReviewer")
+  ledgerEntriesCreated FinanceLedgerEntry[] @relation("LedgerEntryCreator")
+  ledgerEntriesPosted FinanceLedgerEntry[] @relation("LedgerEntryPoster")
 }
 
 model Lga {
@@ -31,6 +41,7 @@ model Lga {
   projects  Project[]
   schools   School[]
   users     User[]
+  budgetAllocations BudgetAllocation[]
 }
 
 model School {
@@ -259,4 +270,177 @@ model SchoolAsset {
   @@index([category])
   @@index([condition])
   @@index([status])
+}
+
+enum BudgetAllocationStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CLOSED
+}
+
+enum ExpenditureStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  CANCELLED
+  PAID
+}
+
+enum VoucherStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PAID
+  VOID
+}
+
+enum LedgerEntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum ReconciliationStatus {
+  DRAFT
+  IN_REVIEW
+  RECONCILED
+  DISPUTED
+}
+
+model BudgetAllocation {
+  id             String                 @id @default(cuid())
+  allocationCode String                 @unique
+  fiscalYear     Int
+  component      String
+  description    String?
+  lgaId          String?
+  allocatedAmount Decimal               @db.Decimal(18, 2)
+  status         BudgetAllocationStatus @default(DRAFT)
+  createdById    String
+  approvedById   String?
+  approvedAt     DateTime?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  lga            Lga?                   @relation(fields: [lgaId], references: [id])
+  createdBy      User                   @relation("BudgetAllocationCreator", fields: [createdById], references: [id])
+  approvedBy     User?                  @relation("BudgetAllocationApprover", fields: [approvedById], references: [id])
+  expenditures   ExpenditureRequest[]
+
+  @@index([fiscalYear, status])
+  @@index([lgaId, fiscalYear])
+}
+
+model ExpenditureRequest {
+  id               String            @id @default(cuid())
+  requestCode      String            @unique
+  allocationId     String
+  title            String
+  justification    String
+  amountRequested  Decimal           @db.Decimal(18, 2)
+  amountApproved   Decimal?          @db.Decimal(18, 2)
+  status           ExpenditureStatus @default(DRAFT)
+  requestedById    String
+  reviewedById     String?
+  reviewComment    String?
+  submittedAt      DateTime?
+  reviewedAt       DateTime?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  allocation       BudgetAllocation  @relation(fields: [allocationId], references: [id])
+  requestedBy      User              @relation("ExpenditureRequester", fields: [requestedById], references: [id])
+  reviewedBy       User?             @relation("ExpenditureReviewer", fields: [reviewedById], references: [id])
+  vouchers         PaymentVoucher[]
+
+  @@index([allocationId, status])
+  @@index([requestedById, createdAt])
+}
+
+model PaymentVoucher {
+  id               String        @id @default(cuid())
+  voucherNumber    String        @unique
+  expenditureId    String?
+  payeeName        String
+  purpose          String
+  amount           Decimal       @db.Decimal(18, 2)
+  paymentMethod    String
+  paymentReference String?
+  status           VoucherStatus @default(DRAFT)
+  createdById      String
+  approvedById     String?
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  expenditure      ExpenditureRequest? @relation(fields: [expenditureId], references: [id])
+  createdBy        User          @relation("VoucherCreator", fields: [createdById], references: [id])
+  approvedBy       User?         @relation("VoucherApprover", fields: [approvedById], references: [id])
+
+  @@index([status, createdAt])
+  @@index([expenditureId])
+}
+
+model FinanceBankAccount {
+  id             String               @id @default(cuid())
+  accountName    String
+  bankName       String
+  accountNumber  String
+  currency       String               @default("NGN")
+  openingBalance Decimal              @default(0) @db.Decimal(18, 2)
+  active         Boolean              @default(true)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  reconciliations BankReconciliation[]
+
+  @@unique([bankName, accountNumber])
+}
+
+model BankReconciliation {
+  id                  String               @id @default(cuid())
+  bankAccountId       String
+  statementStart      DateTime
+  statementEnd        DateTime
+  statementClosingBalance Decimal          @db.Decimal(18, 2)
+  bookClosingBalance  Decimal              @db.Decimal(18, 2)
+  difference          Decimal              @db.Decimal(18, 2)
+  status              ReconciliationStatus @default(DRAFT)
+  preparedById        String
+  reviewedById        String?
+  reviewNote          String?
+  reconciledAt        DateTime?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  bankAccount         FinanceBankAccount   @relation(fields: [bankAccountId], references: [id])
+  preparedBy          User                 @relation("ReconciliationPreparer", fields: [preparedById], references: [id])
+  reviewedBy          User?                @relation("ReconciliationReviewer", fields: [reviewedById], references: [id])
+
+  @@index([bankAccountId, statementEnd])
+  @@index([status])
+}
+
+model FinanceLedgerEntry {
+  id             String            @id @default(cuid())
+  journalNumber  String
+  transactionDate DateTime
+  accountCode    String
+  accountName    String
+  description    String
+  debit          Decimal           @default(0) @db.Decimal(18, 2)
+  credit         Decimal           @default(0) @db.Decimal(18, 2)
+  status         LedgerEntryStatus @default(DRAFT)
+  sourceType     String?
+  sourceId       String?
+  createdById    String
+  postedById     String?
+  postedAt       DateTime?
+  createdAt      DateTime          @default(now())
+  createdBy      User              @relation("LedgerEntryCreator", fields: [createdById], references: [id])
+  postedBy       User?             @relation("LedgerEntryPoster", fields: [postedById], references: [id])
+
+  @@index([journalNumber])
+  @@index([transactionDate, accountCode])
+  @@index([sourceType, sourceId])
 }
