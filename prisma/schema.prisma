@@ -38,6 +38,7 @@ model User {
   maintenanceRequestsCreated InfrastructureMaintenanceRequest[] @relation("MaintenanceRequester")
   maintenanceRequestsAssigned InfrastructureMaintenanceRequest[] @relation("MaintenanceAssignee")
   assetMovementsPerformed SchoolAssetMovement[] @relation("AssetMovementActor")
+  assetConditionInspections SchoolAssetConditionInspection[]
 }
 
 model Lga {
@@ -281,6 +282,7 @@ model SchoolAsset {
   school          School   @relation(fields: [schoolId], references: [id])
   maintenanceRequests InfrastructureMaintenanceRequest[]
   movements SchoolAssetMovement[]
+  conditionInspections SchoolAssetConditionInspection[]
 
   @@index([schoolId])
   @@index([category])
@@ -616,4 +618,35 @@ model SchoolAssetMovement {
   @@index([fromSchoolId, movedAt])
   @@index([toSchoolId, movedAt])
   @@index([movedById, movedAt])
+}
+
+
+enum AssetInspectionCondition {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+model SchoolAssetConditionInspection {
+  id                  String @id @default(cuid())
+  assetId             String
+  condition           AssetInspectionCondition
+  functional          Boolean
+  inspectionDate      DateTime @default(now())
+  locationChecked     String?
+  findings            String
+  recommendedAction   String?
+  estimatedRepairCost Decimal? @db.Decimal(18, 2)
+  nextInspectionDate  DateTime?
+  inspectedById       String
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  asset               SchoolAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  inspectedBy         User @relation(fields: [inspectedById], references: [id], onDelete: Restrict)
+
+  @@index([assetId, inspectionDate])
+  @@index([condition, functional])
+  @@index([inspectedById, inspectionDate])
 }
