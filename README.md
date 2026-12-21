@@ -1,83 +1,85 @@
-# AGILE-PMIS — Zamfara State
+# AGILEMIS — AGILE Programme Management Information System
 
-Standalone programme management information system for AGILE programme administration in Zamfara State.
+AGILEMIS is the Zamfara State programme management information system codebase. The web application uses Next.js, TypeScript, Prisma and PostgreSQL (Neon-compatible). The repository's `staging` branch is the integration target for reviewed development work.
 
-## Current scaffold
+## Implemented web modules
 
-- Next.js web application foundation
-- API health endpoint: `/api/health`
-- PostgreSQL / Neon Prisma schema
-- Seed script for the 14 Zamfara LGAs
-- Initial dashboard interface
-- Netlify build configuration
-- Mobile application implementation notes
+The current staging codebase includes the following web/API workflows:
 
-This is a development scaffold, not a production-ready system. Authentication, authorization, validation, audit enforcement, privacy controls, backups, safeguarding workflows and formal acceptance testing must be implemented before real programme or beneficiary data is entered.
+- **Identity and access:** session-based sign-in, role permissions, active-user checks, LGA-scoped access controls, audit events and secure first-administrator bootstrap.
+- **Geography and schools:** Zamfara LGA register, school register, academic years, school population and class enrolment.
+- **Programme delivery:** projects, workplans, monitoring visits and programme indicators, targets, observations and performance reporting.
+- **Infrastructure:** project progress, inspections, facility assessments, maintenance requests and infrastructure performance reports.
+- **School assets:** inventory and valuation, condition inspections, movements, maintenance/disposal workflows and physical stocktake with independent review.
+- **Finance:** budget allocations, expenditure requests, payment vouchers, double-entry ledger journals and bank reconciliation.
+- **Procurement:** requisitions, supplier quotations, contracts, goods receipts and procurement-to-asset registration.
+- **Safeguarding:** restricted case intake and status management, follow-up recording and restricted follow-up history.
+- **Reporting:** school, infrastructure, asset and verified M&E performance reports.
 
-## Requirements
+A module being present in the repository does not by itself mean that it has completed user acceptance testing or is approved for live programme use.
 
-- Node.js 22 LTS
-- npm
-- Neon PostgreSQL account
-- GitHub account
-- Netlify account
+## Technology and requirements
 
-## 1. Install dependencies
+- Node.js 22 LTS and npm
+- Next.js 15 / React 19 / TypeScript
+- Prisma 6 and PostgreSQL (Neon)
+- GitHub Actions for staging verification
+- Netlify deployment configuration
+- Expo / React Native is a planned mobile client; see [mobile/README.md](mobile/README.md).
 
-```bash
-npm install
-```
+## Local development
 
-## 2. Configure Neon
+1. Install dependencies:
 
-Create a Neon project and copy:
-- Pooled connection string into `DATABASE_URL`
-- Direct connection string into `DIRECT_URL`
+   ```bash
+   npm ci
+   ```
 
-Copy `.env.example` to `.env` and replace the placeholders. Never commit `.env`.
+2. Configure a **development or staging** PostgreSQL database. Put the pooled connection string in `DATABASE_URL` and the direct connection string in `DIRECT_URL`. Copy `.env.example` to `.env` and set the required secrets locally. Never commit `.env`.
 
-## 3. Generate Prisma client and create database tables
+3. Generate the Prisma client and apply migrations only to the intended non-production database:
 
-```bash
-npx prisma generate
-npx prisma migrate dev --name init
-npm run db:seed
-```
+   ```bash
+   npx prisma generate
+   npx prisma migrate deploy
+   npm run db:seed
+   ```
 
-## 4. Run locally
+4. Run checks and the application:
 
-```bash
-npm run dev
-```
+   ```bash
+   npm test
+   npm run build
+   npm run dev
+   ```
 
-Open `http://localhost:3000`.
+5. Check application and database readiness at `/api/health`.
 
-Check API health at `http://localhost:3000/api/health`.
+## First administrator
 
-## 5. Push to GitHub
+Read [docs/secure-first-admin-bootstrap.md](docs/secure-first-admin-bootstrap.md) before initializing an empty staging database. The bootstrap token and `AUTH_SECRET` must be generated and configured as deployment secrets, never committed or shared. Remove the bootstrap token after the first administrator is created.
 
-Create a new private repository named `agile-pmis-zamfara`. Upload the project files, excluding `.env` and `node_modules`.
+## Staging and production boundaries
 
-## 6. Deploy to Netlify
+- Development changes are reviewed and merged through pull requests into `staging`.
+- CI validates the Prisma schema, generates the Prisma client, runs authorization/LGA tests and builds the Next.js application.
+- A successful CI build does **not** apply database migrations, validate a live deployment, or constitute operational acceptance.
+- Do not point staging at the production database.
+- Production deployment and production migrations require an explicit release approval, verified backups and a reviewed migration/rollback plan.
 
-Import the GitHub repository in Netlify. Netlify should detect Next.js.
+## Release-readiness gates still required
 
-Build command: `npm run build`
+Before real programme or beneficiary data is entered, complete and record:
 
-Add `DATABASE_URL`, `DIRECT_URL` and `AUTH_SECRET` in Netlify environment variables. Keep secrets server-side; do not prefix them with `NEXT_PUBLIC_`.
+1. Staging environment configuration and a secure administrator bootstrap.
+2. Migration rehearsal against a disposable/staging database, followed by backup and restore verification.
+3. Role-by-role and LGA-by-LGA access testing using representative accounts.
+4. End-to-end user acceptance tests for programme, finance, procurement, asset, M&E and safeguarding workflows.
+5. Privacy and safeguarding review, retention rules, incident response and audit-log review.
+6. Accessibility, performance, browser/device and export/report validation.
+7. Mobile app implementation and secure offline synchronization, if mobile field use is required.
+8. Operational sign-off, monitoring, support ownership and an approved production release plan.
 
-Deploy, then check `/api/health`.
+## Important
 
-## Database connection note
-
-Use Neon pooled connection string for application runtime and direct connection string for schema migrations. Review current Neon and Prisma guidance before production migration.
-
-## Next milestones
-
-1. Authentication, roles and permission matrix.
-2. Geography, school and beneficiary registers.
-3. Programme workplans, projects and financial records.
-4. Monitoring, field evidence and reporting.
-5. GRM and restricted safeguarding workflows.
-6. Expo mobile app and offline synchronization.
-7. Security review, testing, backups and operational acceptance.
+The repository is actively developed. Do not treat the current staging branch as a production-ready service until all release-readiness gates above are completed and signed off.
