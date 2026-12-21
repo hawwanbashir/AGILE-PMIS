@@ -14,6 +14,8 @@ const navigation = [
   { href: "/projects", label: "Projects" },
   { href: "/workplans", label: "Workplans" },
   { href: "/monitoring", label: "Monitoring" },
+  { href: "/infrastructure", label: "Construction" },
+  { href: "/infrastructure/inspections", label: "Inspections" },
   { href: "/indicators", label: "M&E" },
   { href: "/finance", label: "Finance" },
   { href: "/finance/treasury", label: "Treasury" },
