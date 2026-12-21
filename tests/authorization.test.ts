@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { UserRole } from "@prisma/client";
 import { hasPermission, isIndependentReviewer } from "../lib/authorization";
+import { parseMobileBearerToken } from "../lib/mobile-bearer-token";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -9,6 +10,16 @@ import {
   isStateWideRole,
   schoolLgaFilter,
 } from "../lib/lga-authorization";
+
+test("mobile bearer tokens parse valid authorization headers and reject malformed headers", () => {
+  assert.equal(parseMobileBearerToken("Bearer abc123"), "abc123");
+  assert.equal(parseMobileBearerToken("bearer abc123"), "abc123");
+  assert.equal(parseMobileBearerToken(null), null);
+  assert.equal(parseMobileBearerToken(""), null);
+  assert.equal(parseMobileBearerToken("Basic abc123"), null);
+  assert.equal(parseMobileBearerToken("Bearer abc123 extra"), null);
+  assert.equal(parseMobileBearerToken("Bearer " + "a".repeat(257)), null);
+});
 
 test("state-wide roles can access any LGA", () => {
   for (const role of [UserRole.SUPER_ADMIN, UserRole.STATE_COORDINATOR, UserRole.AUDITOR, UserRole.EXECUTIVE_VIEWER]) {
