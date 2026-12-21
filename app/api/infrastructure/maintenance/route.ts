@@ -9,7 +9,7 @@ function parseMoney(value: unknown): Prisma.Decimal | null | undefined | "INVALI
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
   if ((typeof value !== "number" && typeof value !== "string") ||
-      !/^\\d+(\\.\\d{1,2})?$/.test(String(value)) || !Number.isFinite(Number(value))) return "INVALID";
+      !/^\d+(\.\d{1,2})?$/.test(String(value)) || !Number.isFinite(Number(value))) return "INVALID";
   return new Prisma.Decimal(String(value));
 }
 
