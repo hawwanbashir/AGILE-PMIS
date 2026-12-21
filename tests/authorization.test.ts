@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { UserRole } from "@prisma/client";
-import { hasPermission } from "../lib/authorization";
+import { hasPermission, isIndependentReviewer } from "../lib/authorization";
 import {
   canAccessLga,
   canAccessSchoolLga,
@@ -52,4 +52,9 @@ test("finance and procurement permissions follow least privilege", () => {
   assert.equal(hasPermission(UserRole.FINANCE_OFFICER, "procurement.manage"), false);
   assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "procurement.manage"), true);
   assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "finance.manage"), false);
+});
+
+test("record reviewers must be independent from submitters", () => {
+  assert.equal(isIndependentReviewer("officer-1", "officer-1"), false);
+  assert.equal(isIndependentReviewer("officer-1", "officer-2"), true);
 });
