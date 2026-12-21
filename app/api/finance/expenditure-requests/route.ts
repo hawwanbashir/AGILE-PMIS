@@ -3,6 +3,7 @@ import { ExpenditureStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
+import { parseMoneyCents, formatMoneyCents } from "@/lib/money-validation";
 
 export async function GET(request: Request) {
   const access = await authorizeApi("finance.read");
@@ -32,15 +33,15 @@ export async function POST(request: Request) {
     const allocationId = typeof body.allocationId === "string" ? body.allocationId : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const justification = typeof body.justification === "string" ? body.justification.trim() : "";
-    const amount = Number(body.amountRequested);
-    if (!requestCode || requestCode.length > 60 || !allocationId || !title || title.length > 200 || !justification || justification.length > 5000 || !Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Provide request code, allocation, title, justification and a positive amount." }, { status: 400 });
+    const amount = parseMoneyCents(body.amountRequested);
+    if (!requestCode || requestCode.length > 60 || !allocationId || !title || title.length > 200 || !justification || justification.length > 5000 || amount === null || amount <= 0n) return NextResponse.json({ error: "Provide request code, allocation, title, justification and a positive amount." }, { status: 400 });
     const allocation = await prisma.budgetAllocation.findUnique({ where: { id: allocationId }, select: { id: true, lgaId: true, status: true } });
     if (!allocation) return NextResponse.json({ error: "Budget allocation was not found." }, { status: 404 });
     if (allocation.status !== "APPROVED") return NextResponse.json({ error: "Expenditure requests require an approved budget allocation." }, { status: 409 });
     if (allocation.lgaId && !canAccessLga(access.user.role, access.user.lgaId, allocation.lgaId)) return NextResponse.json({ error: "You cannot request expenditure against this allocation." }, { status: 403 });
     const created = await prisma.$transaction(async tx => {
-      const item = await tx.expenditureRequest.create({ data: { requestCode, allocationId, title, justification, amountRequested: amount, requestedById: access.user.id, status: "SUBMITTED", submittedAt: new Date() } });
-      await tx.auditLog.create({ data: { userId: access.user.id, action: "EXPENDITURE_REQUEST_CREATED", entity: "ExpenditureRequest", entityId: item.id, details: { requestCode, allocationId, amountRequested: amount } } });
+      const item = await tx.expenditureRequest.create({ data: { requestCode, allocationId, title, justification, amountRequested: formatMoneyCents(amount), requestedById: access.user.id, status: "SUBMITTED", submittedAt: new Date() } });
+      await tx.auditLog.create({ data: { userId: access.user.id, action: "EXPENDITURE_REQUEST_CREATED", entity: "ExpenditureRequest", entityId: item.id, details: { requestCode, allocationId, amountRequested: formatMoneyCents(amount) } } });
       return item;
     });
     return NextResponse.json({ request: created }, { status: 201 });
@@ -58,14 +59,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Only state-level approvers can review expenditure requests." }, { status: 403 });
   }
 
-  const cents = (value: unknown): bigint | null => {
-    if (typeof value !== "string" && typeof value !== "number") return null;
-    const raw = String(value).trim();
-    if (!/^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$/.test(raw)) return null;
-    const [whole, fraction = ""] = raw.split(".");
-    return BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
-  };
-  const money = (value: bigint) => `${value / 100n}.${String(value % 100n).padStart(2, "0")}`;
+  const cents = parseMoneyCents;
+  const money = formatMoneyCents;
 
   try {
     const body = await request.json();
