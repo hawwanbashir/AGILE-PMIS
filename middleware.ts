@@ -7,6 +7,10 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/session",
+  // These handlers authenticate mobile credentials with their own Bearer-token logic.
+  "/api/mobile/auth/login",
+  "/api/mobile/auth/logout",
+  "/api/mobile/auth/me",
 ]);
 
 export async function middleware(request: NextRequest) {
