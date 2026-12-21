@@ -299,6 +299,17 @@ export default function App() {
             <Text style={styles.label}>SYSTEM ROLE</Text><Text style={styles.value}>{user.role.replaceAll("_", " ")}</Text>
             <Text style={styles.label}>ASSIGNED LGA</Text><Text style={styles.value}>{user.lgaId ?? "State-wide access"}</Text>
             <View style={styles.secureTag}><Text style={styles.secureText}>SECURE SESSION ACTIVE</Text></View>
+            <Text style={styles.label}>SIGNED-IN DEVICES</Text>
+            {sessionsLoading ? <ActivityIndicator color="#1d4ed8" /> : sessions.length === 0 ? <Text style={styles.muted}>No other active device sessions.</Text> : sessions.map(session => (
+              <View key={session.id} style={styles.sessionCard}>
+                <Text style={styles.visitTitle}>{session.deviceLabel}{session.isCurrent ? " · THIS DEVICE" : ""}</Text>
+                <Text style={styles.muted}>Created: {new Date(session.createdAt).toLocaleString()}</Text>
+                <Text style={styles.muted}>Last used: {session.lastUsedAt ? new Date(session.lastUsedAt).toLocaleString() : "Not recorded"} · Expires: {new Date(session.expiresAt).toLocaleDateString()}</Text>
+                <Pressable accessibilityRole="button" disabled={Boolean(revokingSessionId)} onPress={() => revokeSession(session)} style={[styles.revokeButton, Boolean(revokingSessionId) && styles.disabled]}>
+                  <Text style={styles.revokeButtonText}>{revokingSessionId === session.id ? "Revoking…" : session.isCurrent ? "Revoke this device" : "Revoke device"}</Text>
+                </Pressable>
+              </View>
+            ))}
             <View style={styles.rule} />
             <Text style={styles.panelTitle}>Field monitoring</Text>
             {fieldError ? <Text accessibilityRole="alert" style={styles.error}>{fieldError}</Text> : null}
