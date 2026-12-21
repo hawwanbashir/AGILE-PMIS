@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { UserRole } from "@prisma/client";
 import { hasPermission } from "../lib/authorization";
+import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
   canAccessSchoolLga,
@@ -52,4 +53,16 @@ test("finance and procurement permissions follow least privilege", () => {
   assert.equal(hasPermission(UserRole.FINANCE_OFFICER, "procurement.manage"), false);
   assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "procurement.manage"), true);
   assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "finance.manage"), false);
+});
+
+test("beneficiary verification enforces separation of duties", () => {
+  assert.deepEqual(beneficiaryVerificationEligibility({
+    registeredById: "officer-1", verifierId: "officer-1", registrationStatus: "PENDING",
+  }), { allowed: false, reason: "SELF_VERIFICATION" });
+  assert.deepEqual(beneficiaryVerificationEligibility({
+    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "VERIFIED",
+  }), { allowed: false, reason: "ALREADY_REVIEWED" });
+  assert.deepEqual(beneficiaryVerificationEligibility({
+    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "PENDING",
+  }), { allowed: true });
 });
