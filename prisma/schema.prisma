@@ -32,6 +32,7 @@ model User {
   ledgerEntriesCreated FinanceLedgerEntry[] @relation("LedgerEntryCreator")
   ledgerEntriesPosted FinanceLedgerEntry[] @relation("LedgerEntryPoster")
   infrastructureProgressUpdates InfrastructureProgressUpdate[]
+  facilityAssessments SchoolFacilityAssessment[]
 }
 
 model Lga {
