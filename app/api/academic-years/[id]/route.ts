@@ -14,6 +14,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "A valid active status is required." }, { status: 400 });
     }
     const updatedYear = await prisma.$transaction(async (tx) => {
+      // Serialize active-year switches so concurrent requests cannot leave two years active.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(719204222)`;
       const current = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "AcademicYear" WHERE "id" = ${id} FOR UPDATE
       `;
