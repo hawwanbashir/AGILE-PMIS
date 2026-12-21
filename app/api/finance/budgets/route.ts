@@ -61,23 +61,46 @@ export async function PATCH(request: Request) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
-    const id = typeof body.id === "string" ? body.id : "";
+    const id = typeof body.id === "string" ? body.id.trim() : "";
     const status = body.status as BudgetAllocationStatus;
-    if (!id || !Object.values(BudgetAllocationStatus).includes(status)) return NextResponse.json({ error: "Allocation ID and valid status are required." }, { status: 400 });
-    const existing = await prisma.budgetAllocation.findUnique({ where: { id }, select: { id: true, lgaId: true, status: true } });
-    if (!existing) return NextResponse.json({ error: "Allocation not found." }, { status: 404 });
-    if (existing.lgaId && !canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return NextResponse.json({ error: "You cannot update this allocation." }, { status: 403 });
-    const approver = access.user.role === "SUPER_ADMIN" || access.user.role === "STATE_COORDINATOR";
-    const allowed = status === "SUBMITTED" ? existing.status === "DRAFT" : (status === "APPROVED" || status === "REJECTED" || status === "CLOSED") ? approver && (existing.status === "SUBMITTED" || existing.status === "APPROVED") : false;
-    if (!allowed) return NextResponse.json({ error: "This role cannot perform the requested budget status transition." }, { status: 403 });
+    if (!id || !Object.values(BudgetAllocationStatus).includes(status)) {
+      return NextResponse.json({ error: "Allocation ID and valid status are required." }, { status: 400 });
+    }
+    const stateApprover = access.user.role === "SUPER_ADMIN" || access.user.role === "STATE_COORDINATOR";
+    if (["APPROVED", "REJECTED", "CLOSED"].includes(status) && !stateApprover) {
+      return NextResponse.json({ error: "Only state-level approvers can review or close budget allocations." }, { status: 403 });
+    }
+
     const updated = await prisma.$transaction(async tx => {
-      const item = await tx.budgetAllocation.update({ where: { id }, data: { status, ...(status === "APPROVED" ? { approvedById: access.user.id, approvedAt: new Date() } : {}) } });
-      await tx.auditLog.create({ data: { userId: access.user.id, action: "BUDGET_ALLOCATION_" + status, entity: "BudgetAllocation", entityId: id, details: {} } });
+      const locked = await tx.$queryRaw<Array<{ id: string; lgaId: string | null; status: string; createdById: string }>>`SELECT "id","lgaId","status"::text,"createdById"
+        FROM "BudgetAllocation" WHERE "id"=${id} FOR UPDATE`;
+      const existing = locked[0];
+      if (!existing) throw new Error("NOT_FOUND");
+      if (existing.lgaId && !canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) throw new Error("FORBIDDEN");
+      const allowed = status === "SUBMITTED" ? existing.status === "DRAFT" :
+        (status === "APPROVED" || status === "REJECTED") ? existing.status === "SUBMITTED" :
+        status === "CLOSED" ? (existing.status === "SUBMITTED" || existing.status === "APPROVED") : false;
+      if (!allowed) throw new Error("INVALID_STATE");
+      if (["APPROVED", "REJECTED"].includes(status) && existing.createdById === access.user.id) throw new Error("SELF_REVIEW");
+
+      const item = await tx.budgetAllocation.update({
+        where: { id },
+        data: { status, ...(status === "APPROVED" ? { approvedById: access.user.id, approvedAt: new Date() } : {}) },
+      });
+      await tx.auditLog.create({
+        data: { userId: access.user.id, action: "BUDGET_ALLOCATION_" + status, entity: "BudgetAllocation", entityId: id, details: {} },
+      });
       return item;
     });
     return NextResponse.json({ allocation: updated });
   } catch (error) {
-    console.error("Finance budgets PATCH error:", error);
-    return NextResponse.json({ error: "Unable to update budget allocation." }, { status: 500 });
+    const message = error instanceof Error ? error.message : "";
+    const statusCode = message === "NOT_FOUND" ? 404 : message === "FORBIDDEN" || message === "SELF_REVIEW" ? 403 : message === "INVALID_STATE" ? 409 : 500;
+    const errorText = message === "NOT_FOUND" ? "Allocation not found." :
+      message === "FORBIDDEN" ? "You cannot update this allocation." :
+      message === "SELF_REVIEW" ? "The allocation creator cannot approve or reject their own allocation." :
+      message === "INVALID_STATE" ? "This budget allocation status transition is not allowed." : "Unable to update budget allocation.";
+    if (statusCode === 500) console.error("Finance budgets PATCH error:", error);
+    return NextResponse.json({ error: errorText }, { status: statusCode });
   }
 }
