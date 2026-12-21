@@ -16,8 +16,12 @@ export default function IndicatorsPage(){
   const lgaId=t.lgaId==null?"":String(t.lgaId);
   const verified=observations.filter(o=>String(o.indicatorId||"")===indicatorId&&String(o.verificationStatus||"")==="VERIFIED"&&new Date(String(o.observationDate)).getFullYear()===year&&(lgaId===""||String(o.lgaId||"")===lgaId));
   const actual=verified.reduce((sum,o)=>sum+Number(o.reportedValue||0),0);
+  const male=verified.reduce((sum,o)=>sum+Number(o.maleValue||0),0);
+  const female=verified.reduce((sum,o)=>sum+Number(o.femaleValue||0),0);
+  const ageGroups=new Map<string,number>();
+  for(const o of verified){const group=String(o.ageGroup||"Not recorded");ageGroups.set(group,(ageGroups.get(group)||0)+Number(o.reportedValue||0));}
   const targetValue=Number(t.targetValue||0);
-  return {id:String(t.id),indicator:String(t.indicatorCode||"")+" — "+String(t.indicatorName||""),year,lga:String(t.lgaName||"State-wide"),target:targetValue,actual,variance:actual-targetValue,achievement:targetValue>0?actual/targetValue*100:0,count:verified.length};
+  return {id:String(t.id),indicator:String(t.indicatorCode||"")+" — "+String(t.indicatorName||""),year,lga:String(t.lgaName||"State-wide"),target:targetValue,actual,male,female,ageGroups:Array.from(ageGroups.entries()),variance:actual-targetValue,achievement:targetValue>0?actual/targetValue*100:0,count:verified.length};
  });
  async function send(path:string,method:string,data:unknown){setBusy(true);setError("");setMessage("");try{const r=await fetch(path,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}),d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed.");setMessage("Saved successfully.");await load();return true;}catch(e){setError(e instanceof Error?e.message:"Request failed.");return false;}finally{setBusy(false);}}
  const input="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
