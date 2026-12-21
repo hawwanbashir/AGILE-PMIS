@@ -52,11 +52,11 @@ export async function POST(request: Request) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid inspection payload is required." }, { status: 400 });
     const projectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
     const progressPercent = body.progressPercent;
-    const qualityRating = body.qualityRating;
+    const qualityRating = typeof body.qualityRating === "string" && RATINGS.includes(body.qualityRating as typeof RATINGS[number]) ? body.qualityRating : null;
     const inspectionDate = body.inspectionDate ? new Date(String(body.inspectionDate)) : new Date();
     const safetyCompliant = body.safetyCompliant;
-    if (!projectId || !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100 ||
-        !(typeof qualityRating === "string" && RATINGS.includes(qualityRating as typeof RATINGS[number])) || typeof safetyCompliant !== "boolean" || Number.isNaN(inspectionDate.getTime())) {
+    if (!projectId || typeof progressPercent !== "number" || !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100 ||
+        qualityRating === null || typeof safetyCompliant !== "boolean" || Number.isNaN(inspectionDate.getTime())) {
       return NextResponse.json({ error: "Project, valid inspection date, progress, quality rating and safety status are required." }, { status: 400 });
     }
     const project = await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, lgaId: true } });
