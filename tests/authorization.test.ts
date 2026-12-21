@@ -5,6 +5,7 @@ import { hasPermission, isIndependentReviewer } from "../lib/authorization";
 import { parseMobileBearerToken } from "../lib/mobile-bearer-token";
 import { isValidFiscalYearFilter, parseObservationDate } from "../lib/indicator-validation";
 import { canTransitionSafeguardingCase } from "../lib/safeguarding-validation";
+import { parseStrictDate } from "../lib/date-validation";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -112,4 +113,16 @@ test("safeguarding cases follow controlled status transitions", () => {
   assert.equal(canTransitionSafeguardingCase("CLOSED", "TRIAGED"), false);
   assert.equal(canTransitionSafeguardingCase("RESOLVED", "ACTION_IN_PROGRESS"), false);
   assert.equal(canTransitionSafeguardingCase("RECEIVED", "UNKNOWN"), false);
+});
+
+test("operational dates reject impossible calendar dates and timezone-less timestamps", () => {
+  assert.equal(parseStrictDate("2026-12-21")?.toISOString(), "2026-12-21T00:00:00.000Z");
+  assert.equal(parseStrictDate("2024-02-29")?.toISOString(), "2024-02-29T00:00:00.000Z");
+  assert.equal(parseStrictDate("2026-02-29"), null);
+  assert.equal(parseStrictDate("2026-04-31"), null);
+  assert.equal(parseStrictDate("2026-13-01"), null);
+  assert.equal(parseStrictDate("2026-12-21T12:30:00Z")?.toISOString(), "2026-12-21T12:30:00.000Z");
+  assert.equal(parseStrictDate("2026-12-21T12:30:00"), null);
+  assert.equal(parseStrictDate("not-a-date"), null);
+  assert.equal(parseStrictDate(null), null);
 });

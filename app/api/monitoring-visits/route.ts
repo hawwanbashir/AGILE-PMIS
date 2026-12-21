@@ -3,6 +3,7 @@ import { VisitStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
+import { parseStrictDate } from "@/lib/date-validation";
 
 export async function GET(request: Request) {
   const access = await authorizeApi("monitoring.read");
@@ -36,8 +37,8 @@ export async function POST(request: Request) {
     const lgaId = typeof body.lgaId === "string" ? body.lgaId.trim() : "";
     const schoolId = typeof body.schoolId === "string" && body.schoolId.trim() ? body.schoolId.trim() : null;
     const projectId = typeof body.projectId === "string" && body.projectId.trim() ? body.projectId.trim() : null;
-    const visitDate = body.visitDate ? new Date(String(body.visitDate)) : new Date();
-    if (!findings || findings.length > 10000 || !lgaId || Number.isNaN(visitDate.getTime())) return NextResponse.json({ error: "A valid visit date, LGA and findings are required." }, { status: 400 });
+    const visitDate = body.visitDate === undefined || body.visitDate === null || body.visitDate === "" ? new Date() : parseStrictDate(body.visitDate);
+    if (!findings || findings.length > 10000 || !lgaId || !visitDate) return NextResponse.json({ error: "A valid visit date, LGA and findings are required." }, { status: 400 });
     if (!canAccessLga(access.user.role, access.user.lgaId, lgaId)) return NextResponse.json({ error: "You cannot submit a visit outside your assigned LGA." }, { status: 403 });
     const lga = await prisma.lga.findUnique({ where: { id: lgaId }, select: { id: true } });
     if (!lga) return NextResponse.json({ error: "Selected LGA was not found." }, { status: 400 });
