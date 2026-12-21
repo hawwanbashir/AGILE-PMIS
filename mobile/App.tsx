@@ -21,6 +21,9 @@ type MobileUser = {
 };
 
 type ApiError = { error?: string };
+type Lga = { id: string; name: string };
+type School = { id: string; name: string; lgaId: string };
+type Visit = { id: string; visitDate: string; findings: string; status: string; school?: { name: string } | null };
 
 const TOKEN_KEY = "agilemis.mobile.access-token";
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
@@ -40,6 +43,17 @@ export default function App() {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [lgas, setLgas] = useState<Lga[]>([]);
+  const [schools, setSchools] = useState<School[]>([]);
+  const [visits, setVisits] = useState<Visit[]>([]);
+  const [fieldLoading, setFieldLoading] = useState(false);
+  const [fieldError, setFieldError] = useState("");
+  const [selectedLgaId, setSelectedLgaId] = useState("");
+  const [selectedSchoolId, setSelectedSchoolId] = useState("");
+  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [findings, setFindings] = useState("");
+  const [recommendations, setRecommendations] = useState("");
+  const [submittingVisit, setSubmittingVisit] = useState(false);
 
   const loadProfile = useCallback(async (accessToken: string) => {
     if (!API_BASE_URL) throw new Error("Set EXPO_PUBLIC_API_URL to your AGILEMIS HTTPS staging URL.");
@@ -71,6 +85,55 @@ export default function App() {
     })();
     return () => { active = false; };
   }, [loadProfile]);
+
+
+  const loadFieldData = useCallback(async (accessToken: string) => {
+    setFieldLoading(true); setFieldError("");
+    const headers = { Authorization: "Bearer " + accessToken, Accept: "application/json" };
+    try {
+      const responses = await Promise.all([
+        fetch(API_BASE_URL + "/api/lgas", { headers }),
+        fetch(API_BASE_URL + "/api/schools", { headers }),
+        fetch(API_BASE_URL + "/api/monitoring-visits", { headers }),
+      ]);
+      const results = await Promise.allSettled([
+        readJson<Lga[]>(responses[0]),
+        readJson<School[]>(responses[1]),
+        readJson<{ visits: Visit[] }>(responses[2]),
+      ]);
+      const errors: string[] = [];
+      if (results[0].status === "fulfilled") setLgas(results[0].value); else errors.push("LGA list unavailable");
+      if (results[1].status === "fulfilled") setSchools(results[1].value); else errors.push("School list unavailable");
+      if (results[2].status === "fulfilled") setVisits(results[2].value.visits ?? []); else errors.push("Monitoring visit access unavailable");
+      if (errors.length) setFieldError(errors.join("; ") + ". Your account permissions may limit some mobile functions.");
+    } catch (e) {
+      setFieldError(e instanceof Error ? e.message : "Unable to load field data.");
+    } finally { setFieldLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    if (token) void loadFieldData(token);
+    else { setLgas([]); setSchools([]); setVisits([]); }
+  }, [token, loadFieldData]);
+
+  async function submitVisit() {
+    if (!token || !selectedLgaId || !selectedSchoolId || !visitDate || !findings.trim()) {
+      setFieldError("Select an LGA and school, enter the visit date and findings."); return;
+    }
+    setSubmittingVisit(true); setFieldError(""); setNotice("");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/monitoring-visits", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ lgaId: selectedLgaId, schoolId: selectedSchoolId, visitDate, findings: findings.trim(), recommendations: recommendations.trim() || null }),
+      });
+      await readJson<{ visit: Visit }>(response);
+      setFindings(""); setRecommendations(""); setNotice("Monitoring visit submitted successfully.");
+      await loadFieldData(token);
+    } catch (e) {
+      setFieldError(e instanceof Error ? e.message : "Unable to submit monitoring visit.");
+    } finally { setSubmittingVisit(false); }
+  }
 
   async function signIn() {
     setBusy(true); setError(""); setNotice("");
@@ -105,7 +168,7 @@ export default function App() {
       // The server token may already be expired or the device may be offline.
     } finally {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
-      setToken(null); setUser(null); setBusy(false);
+      setToken(null); setUser(null); setBusy(false); setSelectedLgaId(""); setSelectedSchoolId("");
       setNotice("The token was removed from this device. If offline, server-side expiry still applies.");
     }
   }
@@ -135,8 +198,25 @@ export default function App() {
             <Text style={styles.label}>SYSTEM ROLE</Text><Text style={styles.value}>{user.role.replaceAll("_", " ")}</Text>
             <Text style={styles.label}>ASSIGNED LGA</Text><Text style={styles.value}>{user.lgaId ?? "State-wide access"}</Text>
             <View style={styles.secureTag}><Text style={styles.secureText}>SECURE SESSION ACTIVE</Text></View>
+            <View style={styles.rule} />
+            <Text style={styles.panelTitle}>Field monitoring</Text>
+            {fieldError ? <Text accessibilityRole="alert" style={styles.error}>{fieldError}</Text> : null}
+            {fieldLoading ? <ActivityIndicator color="#1d4ed8" /> : null}
+            <Text style={styles.label}>SELECT LGA</Text>
+            <View style={styles.choiceList}>{lgas.map(item => <Pressable key={item.id} onPress={() => { setSelectedLgaId(item.id); setSelectedSchoolId(""); }} style={[styles.choice, selectedLgaId === item.id && styles.choiceSelected]}><Text style={[styles.choiceText, selectedLgaId === item.id && styles.choiceTextSelected]}>{item.name}</Text></Pressable>)}</View>
+            <Text style={styles.label}>SELECT SCHOOL</Text>
+            <View style={styles.choiceList}>{schools.filter(item => !selectedLgaId || item.lgaId === selectedLgaId).slice(0, 80).map(item => <Pressable key={item.id} onPress={() => setSelectedSchoolId(item.id)} style={[styles.choice, selectedSchoolId === item.id && styles.choiceSelected]}><Text style={[styles.choiceText, selectedSchoolId === item.id && styles.choiceTextSelected]}>{item.name}</Text></Pressable>)}</View>
+            <Text style={styles.label}>VISIT DATE (YYYY-MM-DD)</Text>
+            <TextInput value={visitDate} onChangeText={setVisitDate} placeholder="YYYY-MM-DD" style={styles.input} />
+            <Text style={styles.label}>FIELD FINDINGS</Text>
+            <TextInput multiline value={findings} onChangeText={setFindings} placeholder="Record monitoring findings" style={[styles.input, styles.multiline]} />
+            <Text style={styles.label}>RECOMMENDATIONS (OPTIONAL)</Text>
+            <TextInput multiline value={recommendations} onChangeText={setRecommendations} placeholder="Recommended actions" style={[styles.input, styles.multiline]} />
+            <Pressable accessibilityRole="button" disabled={submittingVisit || fieldLoading} onPress={submitVisit} style={[styles.primaryButton, (submittingVisit || fieldLoading) && styles.disabled]}><Text style={styles.primaryButtonText}>{submittingVisit ? "Submitting…" : "Submit monitoring visit"}</Text></Pressable>
+            <Text style={styles.label}>RECENT MONITORING VISITS</Text>
+            {visits.length === 0 ? <Text style={styles.muted}>No visits available or your account cannot read monitoring visits.</Text> : visits.slice(0, 20).map(item => <View key={item.id} style={styles.visitCard}><Text style={styles.visitTitle}>{item.school?.name ?? "Project / field visit"}</Text><Text style={styles.muted}>{String(item.visitDate).slice(0, 10)} · {item.status}</Text><Text numberOfLines={3} style={styles.visitBody}>{item.findings}</Text></View>)}
             <Pressable accessibilityRole="button" onPress={signOut} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Sign out</Text></Pressable>
-            <Text style={styles.small}>This initial mobile release is online-only. No beneficiary or safeguarding records are stored offline.</Text>
+            <Text style={styles.small}>Online-only field workflow. Records are submitted directly to AGILEMIS; beneficiary and safeguarding records are not cached on this device.</Text>
           </View>
         ) : (
           <View style={styles.panel}>
@@ -181,6 +261,15 @@ const styles = StyleSheet.create({
   value: { color: "#0f172a", fontSize: 15, fontWeight: "700" },
   secureTag: { backgroundColor: "#dcfce7", alignSelf: "flex-start", borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7, marginTop: 20 },
   secureText: { color: "#166534", fontSize: 10, fontWeight: "900", letterSpacing: 1 },
+  choiceList: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  choice: { borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: "#fff" },
+  choiceSelected: { borderColor: "#1d4ed8", backgroundColor: "#dbeafe" },
+  choiceText: { color: "#334155", fontSize: 12 },
+  choiceTextSelected: { color: "#1e40af", fontWeight: "800" },
+  multiline: { minHeight: 86, textAlignVertical: "top" },
+  visitCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8 },
+  visitTitle: { color: "#0f172a", fontSize: 14, fontWeight: "800" },
+  visitBody: { color: "#334155", fontSize: 12, lineHeight: 18, marginTop: 6 },
   small: { color: "#64748b", fontSize: 11, lineHeight: 17, marginTop: 18 },
   error: { color: "#991b1b", backgroundColor: "#fee2e2", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 },
   notice: { color: "#166534", backgroundColor: "#dcfce7", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 },
