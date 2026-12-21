@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { isStateWideRole } from "@/lib/lga-authorization";
+import { isIndependentReviewer } from "@/lib/authorization";
 
 const clean=(v:unknown,max=300)=>typeof v==="string"?v.trim().slice(0,max):"";
 
@@ -19,13 +20,14 @@ export async function PATCH(request:Request,{params}:{params:Promise<{id:string}
   const distributionDate=body.distributionDate?new Date(String(body.distributionDate)):new Date();
   if(action==="DISTRIBUTE"&&(!referenceNumber||Number.isNaN(distributionDate.getTime())))return NextResponse.json({error:"A valid distribution reference and date are required."},{status:400});
   const updated=await prisma.$transaction(async tx=>{
-   const rows=await tx.$queryRaw<Array<{id:string;status:string;supportType:string;beneficiaryId:string;lgaId:string}>>`
-    SELECT s."id",s."status",s."supportType",s."beneficiaryId",b."lgaId"
+   const rows=await tx.$queryRaw<Array<{id:string;status:string;supportType:string;beneficiaryId:string;lgaId:string;recordedById:string}>>`
+    SELECT s."id",s."status",s."supportType",s."beneficiaryId",b."lgaId",s."recordedById"
     FROM "BeneficiarySupport" s JOIN "Beneficiary" b ON b."id"=s."beneficiaryId"
     WHERE s."id"=${id} FOR UPDATE OF s`;
    const record=rows[0];
    if(!record)throw new Error("NOT_FOUND");
    if(!isStateWideRole(access.user.role)&&record.lgaId!==access.user.lgaId)throw new Error("FORBIDDEN");
+   if(!isIndependentReviewer(record.recordedById,access.user.id))throw new Error("SELF_REVIEW");
    const next=action==="APPROVE"?"APPROVED":action==="REJECT"?"REJECTED":"DISTRIBUTED";
    if(record.status!=="PENDING"&&!(record.status==="APPROVED"&&action==="DISTRIBUTE"))throw new Error("INVALID_STATE");
    if(action==="DISTRIBUTE"&&record.status!=="APPROVED")throw new Error("NOT_APPROVED");
@@ -44,6 +46,7 @@ export async function PATCH(request:Request,{params}:{params:Promise<{id:string}
  }catch(error){
   if(error instanceof Error&&error.message==="NOT_FOUND")return NextResponse.json({error:"Support record not found."},{status:404});
   if(error instanceof Error&&error.message==="FORBIDDEN")return NextResponse.json({error:"You cannot manage support outside your assigned LGA."},{status:403});
+  if(error instanceof Error&&error.message==="SELF_REVIEW")return NextResponse.json({error:"The officer who recorded support cannot approve, reject or distribute that same record."},{status:403});
   if(error instanceof Error&&(error.message==="INVALID_STATE"||error.message==="NOT_APPROVED"))return NextResponse.json({error:"This support record cannot make that status transition."},{status:409});
   console.error("Beneficiary support PATCH error:",error);
   return NextResponse.json({error:"Unable to update beneficiary support record."},{status:500});
