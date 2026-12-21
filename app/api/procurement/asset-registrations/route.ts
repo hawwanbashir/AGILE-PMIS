@@ -11,7 +11,7 @@ export async function GET(){
  try{
   const scope=isStateWideRole(a.user.role)?null:a.user.lgaId||"__NONE__";
   const rows=await prisma.$queryRaw<Array<Record<string,unknown>>>`SELECT g."id" AS "receiptId",g."receiptNumber",g."receivedDate",g."description",g."quantityReceived",g."condition",c."contractNumber",s."name" AS "supplierName",r."lgaId",l."name" AS "lgaName",p."id" AS "registrationId",p."assetId",a."assetCode",a."assetName",sch."name" AS "schoolName" FROM "GoodsReceipt" g JOIN "ProcurementContract" c ON c."id"=g."contractId" JOIN "Supplier" s ON s."id"=c."supplierId" JOIN "ProcurementRequisition" r ON r."id"=c."requisitionId" JOIN "Lga" l ON l."id"=r."lgaId" LEFT JOIN "ProcurementAssetRegistration" p ON p."receiptId"=g."id" LEFT JOIN "SchoolAsset" a ON a."id"=p."assetId" LEFT JOIN "School" sch ON sch."id"=a."schoolId" WHERE (${scope}::text IS NULL OR r."lgaId"=${scope}) ORDER BY g."receivedDate" DESC LIMIT 1000`;
-  return NextResponse.json({receipts:rows});
+  const schools=await prisma.school.findMany({where:scope?{lgaId:scope}:undefined,select:{id:true,name:true,lgaId:true},orderBy:{name:"asc"},take:5000});\n  return NextResponse.json({receipts:rows,schools});
  }catch(e){console.error(e);return NextResponse.json({error:"Unable to retrieve receipt-to-asset records."},{status:500});}
 }
 
