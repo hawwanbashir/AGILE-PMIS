@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { isStateWideRole } from "@/lib/lga-authorization";
+import { beneficiaryVerificationEligibility } from "@/lib/beneficiary-authorization";
 const clean = (v: unknown, max = 500) => typeof v === "string" ? v.trim().slice(0, max) : "";
 export async function GET(request: Request) {
  const access=await authorizeApi("beneficiaries.read"); if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
@@ -28,8 +29,8 @@ export async function POST(request:Request){
    const beneficiary=await tx.$queryRaw<Array<{id:string;lgaId:string;registeredById:string;registrationStatus:string}>>`SELECT "id","lgaId","registeredById","registrationStatus" FROM "Beneficiary" WHERE "id"=${beneficiaryId} FOR UPDATE`;
    if(!beneficiary[0])throw new Error("NOT_FOUND");
    if(!isStateWideRole(access.user.role)&&beneficiary[0].lgaId!==access.user.lgaId)throw new Error("FORBIDDEN");
-   if(beneficiary[0].registeredById===access.user.id)throw new Error("SELF_VERIFICATION");
-   if(beneficiary[0].registrationStatus!=="PENDING")throw new Error("ALREADY_REVIEWED");
+   const eligibility=beneficiaryVerificationEligibility({registeredById:beneficiary[0].registeredById,verifierId:access.user.id,registrationStatus:beneficiary[0].registrationStatus});
+   if(!eligibility.allowed)throw new Error(eligibility.reason);
    const row=await tx.$queryRaw<Array<Record<string,unknown>>>`
     INSERT INTO "BeneficiaryVerification" ("id","beneficiaryId","officerId","verificationType","status","findings","recommendations","verifiedAt","createdAt","updatedAt")
     VALUES (${id},${beneficiaryId},${access.user.id},${verificationType},${status},${findings},${recommendations},NOW(),NOW(),NOW())
