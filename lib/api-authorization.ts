@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { createHash } from "node:crypto";
+import { cookies, headers } from "next/headers";
 import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieName, verifySessionToken, type SessionUser } from "@/lib/auth";
@@ -8,21 +9,43 @@ type AuthorizationResult =
   | { ok: true; user: SessionUser & { role: UserRole } }
   | { ok: false; status: 401 | 403; error: string };
 
+const unauthorized = (error: string): AuthorizationResult => ({ ok: false, status: 401, error });
+
 export async function authorizeApi(permission: Permission): Promise<AuthorizationResult> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(sessionCookieName)?.value;
-  if (!token) return { ok: false, status: 401, error: "Authentication required." };
+  const requestHeaders = await headers();
+  const authorization = requestHeaders.get("authorization");
+  let user: {
+    id: string; fullName: string; email: string; role: UserRole; lgaId: string | null; active: boolean;
+  } | null = null;
 
-  const session = await verifySessionToken(token);
-  if (!session) return { ok: false, status: 401, error: "Your session is invalid or has expired." };
+  if (authorization !== null) {
+    const match = /^Bearer\\s+([^\\s]+)$/i.exec(authorization);
+    if (!match || match[1].length > 256) return unauthorized("Mobile access token is invalid.");
+    const tokenHash = createHash("sha256").update(match[1]).digest("hex");
+    const tokenRecord = await prisma.mobileAccessToken.findUnique({
+      where: { tokenHash },
+      include: { user: { select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true } } },
+    });
+    if (!tokenRecord || tokenRecord.revokedAt || tokenRecord.expiresAt <= new Date()) {
+      return unauthorized("Mobile access token is expired or revoked.");
+    }
+    user = tokenRecord.user;
+    if (!user.active) return unauthorized("This account is inactive or unavailable.");
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.id },
-    select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true },
-  });
-
-  if (!user || !user.active) {
-    return { ok: false, status: 401, error: "This account is inactive or unavailable." };
+    if (!tokenRecord.lastUsedAt || Date.now() - tokenRecord.lastUsedAt.getTime() > 5 * 60 * 1000) {
+      await prisma.mobileAccessToken.update({ where: { id: tokenRecord.id }, data: { lastUsedAt: new Date() } });
+    }
+  } else {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(sessionCookieName)?.value;
+    if (!token) return unauthorized("Authentication required.");
+    const session = await verifySessionToken(token);
+    if (!session) return unauthorized("Your session is invalid or has expired.");
+    user = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true },
+    });
+    if (!user || !user.active) return unauthorized("This account is inactive or unavailable.");
   }
 
   if (!hasPermission(user.role, permission)) {
