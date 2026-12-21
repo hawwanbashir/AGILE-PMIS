@@ -544,8 +544,22 @@ model SchoolFacilityAssessment {
 }
 
 
-enum MaintenancePriority { LOW MEDIUM HIGH URGENT }
-enum MaintenanceStatus { OPEN TRIAGED APPROVED IN_PROGRESS COMPLETED REJECTED CANCELLED }
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MaintenanceStatus {
+  OPEN
+  TRIAGED
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
 
 model InfrastructureMaintenanceRequest {
   id String @id @default(cuid())
