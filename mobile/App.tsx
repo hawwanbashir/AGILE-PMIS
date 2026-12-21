@@ -26,6 +26,7 @@ type School = { id: string; name: string; lgaId: string };
 type Visit = { id: string; visitDate: string; findings: string; status: string; school?: { name: string } | null };
 type Asset = { id: string; assetCode: string; assetName: string; category: string; condition: string; status: string; quantity: number; school: { id: string; name: string } };
 type AssetInspection = { id: string; condition: string; inspectionDate: string; findings: string; recommendedAction: string | null; asset: { assetCode: string; assetName: string; school?: { name: string } } };
+type MobileSession = { id: string; deviceLabel: string; createdAt: string; expiresAt: string; lastUsedAt: string | null; isCurrent: boolean };
 
 const TOKEN_KEY = "agilemis.mobile.access-token";
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
@@ -56,6 +57,9 @@ export default function App() {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [assetInspections, setAssetInspections] = useState<AssetInspection[]>([]);
+  const [sessions, setSessions] = useState<MobileSession[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [revokingSessionId, setRevokingSessionId] = useState("");
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [inspectionCondition, setInspectionCondition] = useState("GOOD");
   const [inspectionFunctional, setInspectionFunctional] = useState(true);
@@ -68,7 +72,7 @@ export default function App() {
   const [fieldError, setFieldError] = useState("");
   const [selectedLgaId, setSelectedLgaId] = useState("");
   const [selectedSchoolId, setSelectedSchoolId] = useState("");
-  const [visitDate, setVisitDate] = useState(new Date().toISOString().slice(0, 10));
+  const [visitDate, setVisitDate] = useState(localDateInput());
   const [findings, setFindings] = useState("");
   const [recommendations, setRecommendations] = useState("");
   const [submittingVisit, setSubmittingVisit] = useState(false);
@@ -139,6 +143,52 @@ export default function App() {
     if (token) void loadFieldData(token);
     else { setLgas([]); setSchools([]); setVisits([]); setAssets([]); setAssetInspections([]); }
   }, [token, loadFieldData]);
+
+  const loadSessions = useCallback(async (accessToken: string) => {
+    setSessionsLoading(true);
+    try {
+      const response = await fetch(API_BASE_URL + "/api/mobile/auth/sessions", {
+        headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+      });
+      const data = await readJson<{ sessions: MobileSession[] }>(response);
+      setSessions(data.sessions ?? []);
+    } catch (e) {
+      setFieldError(e instanceof Error ? e.message : "Unable to load mobile device sessions.");
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (token) void loadSessions(token);
+    else setSessions([]);
+  }, [token, loadSessions]);
+
+  async function revokeSession(session: MobileSession) {
+    if (!token || revokingSessionId) return;
+    setRevokingSessionId(session.id);
+    setFieldError(""); setNotice("");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/mobile/auth/sessions", {
+        method: "DELETE",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ sessionId: session.id }),
+      });
+      await readJson<{ success: boolean }>(response);
+      if (session.isCurrent) {
+        await SecureStore.deleteItemAsync(TOKEN_KEY);
+        setToken(null); setUser(null);
+        setNotice("This device session was revoked. Sign in again to continue.");
+      } else {
+        setNotice("The selected device session was revoked.");
+        await loadSessions(token);
+      }
+    } catch (e) {
+      setFieldError(e instanceof Error ? e.message : "Unable to revoke the selected device session.");
+    } finally {
+      setRevokingSessionId("");
+    }
+  }
 
   async function submitVisit() {
     if (!token || !selectedLgaId || !selectedSchoolId || !visitDate || !findings.trim()) {
@@ -339,6 +389,9 @@ const styles = StyleSheet.create({
   choiceTextSelected: { color: "#1e40af", fontWeight: "800" },
   multiline: { minHeight: 86, textAlignVertical: "top" },
   visitCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8 },
+  sessionCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8, backgroundColor: "#f8fafc" },
+  revokeButton: { alignSelf: "flex-start", marginTop: 10, borderWidth: 1, borderColor: "#fecaca", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7 },
+  revokeButtonText: { color: "#b91c1c", fontSize: 12, fontWeight: "800" },
   assetCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8, backgroundColor: "#fff" },
   assetCardSelected: { borderColor: "#1d4ed8", backgroundColor: "#dbeafe" },
   visitTitle: { color: "#0f172a", fontSize: 14, fontWeight: "800" },
