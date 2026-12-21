@@ -61,6 +61,7 @@ model School {
   populations SchoolPopulation[]
   classes SchoolClass[]
   assets SchoolAsset[]
+  facilityAssessments SchoolFacilityAssessment[]
   lga        Lga               @relation(fields: [lgaId], references: [id])
 
   @@index([lgaId])
@@ -467,4 +468,34 @@ model InfrastructureProgressUpdate {
 
   @@index([projectId, reportDate])
   @@index([submittedById, createdAt])
+}
+
+
+enum FacilityConditionRating {
+  EXCELLENT
+  GOOD
+  FAIR
+  POOR
+  CRITICAL
+}
+
+model SchoolFacilityAssessment {
+  id                 String @id @default(cuid())
+  schoolId           String
+  facilityType       String
+  facilityName       String
+  conditionRating    FacilityConditionRating
+  functional         Boolean
+  quantity           Int @default(1)
+  observation        String?
+  recommendedAction  String?
+  estimatedCost      Decimal? @db.Decimal(18, 2)
+  assessedAt         DateTime @default(now())
+  assessedById       String
+  createdAt          DateTime @default(now())
+  school             School @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  assessedBy         User @relation(fields: [assessedById], references: [id], onDelete: Restrict)
+
+  @@index([schoolId, assessedAt])
+  @@index([conditionRating, functional])
 }
