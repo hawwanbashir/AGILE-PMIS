@@ -25,6 +25,7 @@ const navigation = [
   { href: "/finance/treasury", label: "Treasury" },
   { href: "/procurement", label: "Procurement" },
   { href: "/school-assets", label: "Assets" },
+  { href: "/school-assets/stocktakes", label: "Asset stocktake" },
   { href: "/school-classes", label: "Classes" },
   { href: "/academic-years", label: "Academic years" },
   { href: "/users", label: "Users" },
