@@ -79,7 +79,7 @@ Before real programme or beneficiary data is entered, complete and record:
 6. Accessibility, performance, browser/device and export/report validation.
 7. Android/iOS development-build testing on real devices, mobile field-user acceptance and operational device-session procedures. Secure offline synchronization is optional and must not be enabled until a minimal-data encryption, conflict, retention and purge design is approved.
 8. Complete the [staging acceptance checklist](docs/staging-acceptance-checklist.md) and obtain documented programme, finance, safeguarding and operational sign-off.
-8. Operational sign-off, monitoring, support ownership and an approved production release plan.
+9. Operational sign-off, monitoring, support ownership and an approved production release plan.
 
 ## Important
 
