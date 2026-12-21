@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const component = typeof input.component === "string" ? input.component.trim() : "";
     const fiscalYear = Number(input.fiscalYear);
     const amount = parseMoneyCents(input.allocatedAmount);
-    const lgaId = typeof body.lgaId === "string" && body.lgaId.trim() ? body.lgaId.trim() : null;
+    const lgaId = typeof input.lgaId === "string" && input.lgaId.trim() ? input.lgaId.trim() : null;
     if (!allocationCode || allocationCode.length > 60 || !component || component.length > 120 || !Number.isInteger(fiscalYear) || fiscalYear < 2000 || fiscalYear > 2200 || amount === null || amount <= 0n) return NextResponse.json({ error: "Provide a valid code, component, fiscal year and positive allocation amount." }, { status: 400 });
     if (lgaId && !canAccessLga(access.user.role, access.user.lgaId, lgaId)) return NextResponse.json({ error: "You cannot create an allocation outside your assigned LGA." }, { status: 403 });
     if (lgaId && !await prisma.lga.findUnique({ where: { id: lgaId }, select: { id: true } })) return NextResponse.json({ error: "Selected LGA was not found." }, { status: 400 });
