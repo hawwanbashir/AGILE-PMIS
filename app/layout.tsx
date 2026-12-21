@@ -17,6 +17,7 @@ const navigation = [
   { href: "/infrastructure", label: "Construction" },
   { href: "/infrastructure/inspections", label: "Inspections" },
   { href: "/facility-assessments", label: "Facility assessments" },
+  { href: "/infrastructure/maintenance", label: "Maintenance" },
   { href: "/indicators", label: "M&E" },
   { href: "/finance", label: "Finance" },
   { href: "/finance/treasury", label: "Treasury" },
