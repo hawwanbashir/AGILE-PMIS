@@ -58,7 +58,7 @@ export async function POST(request: Request) {
     if (debit !== credit || debit <= 0n) return NextResponse.json({ error: "Journal is not balanced: total debits must equal total credits." }, { status: 400 });
 
     const created = await prisma.$transaction(async tx => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${journalNumber}))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${journalNumber}))`;
       const exists = await tx.financeLedgerEntry.findFirst({ where: { journalNumber }, select: { id: true } });
       if (exists) throw new Error("JOURNAL_EXISTS");
       const entries = await tx.financeLedgerEntry.createManyAndReturn({
@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
     const action = typeof body.action === "string" ? body.action.toUpperCase() : "";
     if (!journalNumber || !["POST", "REVERSE"].includes(action)) return NextResponse.json({ error: "Journal number and POST or REVERSE action are required." }, { status: 400 });
     const entries = await prisma.$transaction(async tx => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${journalNumber}))`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${journalNumber}))`;
       const rows = await tx.financeLedgerEntry.findMany({ where: { journalNumber }, orderBy: { createdAt: "asc" } });
       if (rows.length < 2) throw new Error("NOT_FOUND");
       const expected = action === "POST" ? "DRAFT" : "POSTED";
