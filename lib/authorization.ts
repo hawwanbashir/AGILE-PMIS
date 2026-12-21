@@ -63,7 +63,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   M_AND_E_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
-    "school_assets.read", "projects.read", "workplans.read", "monitoring.read", "indicators.read",
+    "school_assets.read", "projects.read", "workplans.read", "monitoring.read",
     "monitoring.submit", "monitoring.review", "indicators.read", "indicators.manage", "beneficiaries.read", "beneficiaries.verify", "reports.read",
   ],
   SAFEGUARDING_OFFICER: [
@@ -73,7 +73,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   LGA_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_population.manage", "school_assets.read", "school_assets.manage",
-    "projects.read", "workplans.read", "monitoring.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify",
+    "projects.read", "workplans.read", "monitoring.read", "indicators.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify",
     "reports.read",
   ],
   SCHOOL_HEAD: [
