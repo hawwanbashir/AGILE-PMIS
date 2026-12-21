@@ -4,6 +4,7 @@ import { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieName, verifySessionToken, type SessionUser } from "@/lib/auth";
 import { hasPermission, type Permission } from "@/lib/authorization";
+import { parseMobileBearerToken } from "@/lib/mobile-bearer-token";
 
 type AuthorizationResult =
   | { ok: true; user: SessionUser & { role: UserRole } }
@@ -19,9 +20,9 @@ export async function authorizeApi(permission: Permission): Promise<Authorizatio
   } | null = null;
 
   if (authorization !== null) {
-    const match = /^Bearer\\s+([^\\s]+)$/i.exec(authorization);
-    if (!match || match[1].length > 256) return unauthorized("Mobile access token is invalid.");
-    const tokenHash = createHash("sha256").update(match[1]).digest("hex");
+    const accessToken = parseMobileBearerToken(authorization);
+    if (!accessToken) return unauthorized("Mobile access token is invalid.");
+    const tokenHash = createHash("sha256").update(accessToken).digest("hex");
     const tokenRecord = await prisma.mobileAccessToken.findUnique({
       where: { tokenHash },
       include: { user: { select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true } } },

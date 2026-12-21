@@ -2,18 +2,19 @@ import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { parseMobileBearerToken } from "@/lib/mobile-bearer-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST() {
   const authorization = (await headers()).get("authorization") || "";
-  const match = /^Bearer\\s+([^\\s]+)$/i.exec(authorization);
-  if (!match || match[1].length > 256) {
+  const accessToken = parseMobileBearerToken(authorization);
+  if (!accessToken) {
     return NextResponse.json({ error: "A valid mobile bearer token is required." }, { status: 401 });
   }
   try {
-    const tokenHash = createHash("sha256").update(match[1]).digest("hex");
+    const tokenHash = createHash("sha256").update(accessToken).digest("hex");
     const token = await prisma.mobileAccessToken.findUnique({ where: { tokenHash }, select: { id: true, userId: true, revokedAt: true } });
     if (token && !token.revokedAt) {
       await prisma.$transaction(async tx => {
