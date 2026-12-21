@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { isStateWideRole } from "@/lib/lga-authorization";
+import { parseStrictDate } from "@/lib/date-validation";
 
 const text = (value: unknown, max = 160) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -49,37 +50,48 @@ export async function POST(request: Request) {
   const access = await authorizeApi("beneficiaries.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
+  let body: Record<string, unknown>;
   try {
-    const body = await request.json();
-    const firstName = text(body.firstName, 80);
-    const middleName = text(body.middleName, 80) || null;
-    const lastName = text(body.lastName, 80);
-    const gender = text(body.gender, 20).toUpperCase();
-    const lgaId = text(body.lgaId, 80);
-    const interventionType = text(body.interventionType, 80);
-    const beneficiaryCode = text(body.beneficiaryCode, 40).toUpperCase();
-    const householdId = text(body.householdId, 80) || null;
-    const dateOfBirth = text(body.dateOfBirth, 30) || null;
-    const phone = text(body.phone, 30) || null;
-    const ward = text(body.ward, 100) || null;
-    const community = text(body.community, 100) || null;
-    const address = text(body.address, 240) || null;
-    const vulnerabilityCategory = text(body.vulnerabilityCategory, 100) || null;
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "A valid beneficiary object is required." }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+  }
 
-    if (!firstName || !lastName || !lgaId || !interventionType || !beneficiaryCode) {
-      return NextResponse.json({ error: "First name, last name, beneficiary code, intervention type and LGA are required." }, { status: 400 });
-    }
-    if (!["FEMALE", "MALE", "OTHER", "UNSPECIFIED"].includes(gender)) {
-      return NextResponse.json({ error: "Select a valid gender value." }, { status: 400 });
-    }
-    if (!isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
-      return NextResponse.json({ error: "You cannot register a beneficiary outside your assigned LGA." }, { status: 403 });
-    }
-    if (dateOfBirth && Number.isNaN(Date.parse(dateOfBirth))) {
-      return NextResponse.json({ error: "Date of birth is invalid." }, { status: 400 });
-    }
+  const firstName = text(body.firstName, 80);
+  const middleName = text(body.middleName, 80) || null;
+  const lastName = text(body.lastName, 80);
+  const gender = text(body.gender, 20).toUpperCase();
+  const lgaId = text(body.lgaId, 80);
+  const interventionType = text(body.interventionType, 80);
+  const beneficiaryCode = text(body.beneficiaryCode, 40).toUpperCase();
+  const householdId = text(body.householdId, 80) || null;
+  const dateOfBirthInput = text(body.dateOfBirth, 40);
+  const dateOfBirth = dateOfBirthInput ? parseStrictDate(dateOfBirthInput) : null;
+  const phone = text(body.phone, 30) || null;
+  const ward = text(body.ward, 100) || null;
+  const community = text(body.community, 100) || null;
+  const address = text(body.address, 240) || null;
+  const vulnerabilityCategory = text(body.vulnerabilityCategory, 100) || null;
 
-    const id = randomUUID();
+  if (!firstName || !lastName || !lgaId || !interventionType || !beneficiaryCode) {
+    return NextResponse.json({ error: "First name, last name, beneficiary code, intervention type and LGA are required." }, { status: 400 });
+  }
+  if (![ "FEMALE", "MALE", "OTHER", "UNSPECIFIED" ].includes(gender)) {
+    return NextResponse.json({ error: "Select a valid gender value." }, { status: 400 });
+  }
+  if (!isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
+    return NextResponse.json({ error: "You cannot register a beneficiary outside your assigned LGA." }, { status: 403 });
+  }
+  if (dateOfBirthInput && (!dateOfBirth || dateOfBirth.getTime() > Date.now())) {
+    return NextResponse.json({ error: "Date of birth must be a valid date that is not in the future." }, { status: 400 });
+  }
+
+  const id = randomUUID();
+  try {
     const created = await prisma.$transaction(async (tx) => {
       const lga = await tx.lga.findUnique({ where: { id: lgaId }, select: { id: true } });
       if (!lga) throw new Error("INVALID_LGA");
@@ -97,7 +109,7 @@ export async function POST(request: Request) {
           "createdAt", "updatedAt"
         ) VALUES (
           ${id}, ${beneficiaryCode}, ${firstName}, ${middleName}, ${lastName}, ${gender},
-          ${dateOfBirth ? new Date(dateOfBirth) : null}, ${phone}, ${ward}, ${community},
+          ${dateOfBirth}, ${phone}, ${ward}, ${community},
           ${address}, ${vulnerabilityCategory}, ${interventionType}, 'PENDING',
           ${householdId}, ${lgaId}, ${access.user.id}, NOW(), NOW()
         ) RETURNING "id", "beneficiaryCode", "firstName", "middleName", "lastName",
