@@ -94,7 +94,7 @@ export async function POST(req: Request) {
         data: {
           userId: access.user.id, action: "BANK_RECONCILIATION_CREATED",
           entity: "BankReconciliation", entityId: created.id,
-          details: { bankAccountId, statementEnd: end.toISOString(), difference: formatMoneyCents(difference) },
+          details: { bankAccountId, statementEnd: end.toISOString(), difference: formatBalanceCents(difference) },
         },
       });
       return created;
