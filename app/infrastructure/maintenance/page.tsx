@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type School={id:string;name:string;schoolCode:string;lgaId:string};
 type Asset={id:string;assetCode:string;assetName:string;schoolId:string};
-type Project={id:string;projectCode:string;title:string;lga:{name:string}};
+type Project={id:string;projectCode:string;title:string;lgaId:string;lga:{name:string}};
 type RequestItem={id:string;requestCode:string;issueCategory:string;description:string;priority:string;status:string;estimatedCost:string|null;actualCost:string|null;scheduledDate:string|null;resolutionNotes:string|null;school:{name:string;lga:{name:string}};asset:{assetCode:string;assetName:string}|null;project:{projectCode:string;title:string}|null;requestedBy:{fullName:string};assignedTo:{fullName:string}|null};
 const initial={schoolId:"",assetId:"",projectId:"",issueCategory:"",description:"",priority:"MEDIUM",estimatedCost:""};
 
@@ -42,7 +42,7 @@ export default function InfrastructureMaintenancePage(){
  }
  const field="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm";
  const schoolAssets=assets.filter(a=>a.schoolId===form.schoolId);
- const schoolProjects=projects.filter(p=>{const school=schools.find(s=>s.id===form.schoolId);return !school||p.lga?.name===undefined||p.lga.name===schools.find(s=>s.id===form.schoolId)?.lgaId||true;});
+ const schoolProjects=projects.filter(p=>{const school=schools.find(s=>s.id===form.schoolId);return !school||p.lgaId===school.lgaId;});
  return <main className="min-h-screen bg-slate-50 p-4 md:p-8"><div className="mx-auto max-w-7xl space-y-6">
   <header><p className="text-sm font-semibold uppercase tracking-wider text-blue-700">AGILEMIS · Infrastructure Management</p><h1 className="mt-1 text-3xl font-bold text-slate-900">Maintenance & Repair Management</h1><p className="mt-2 text-slate-600">Register facility and asset faults, prioritize repairs, assign responsibility and record resolution.</p></header>
   {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}{message&&<p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">{message}</p>}
@@ -50,7 +50,7 @@ export default function InfrastructureMaintenancePage(){
    <form onSubmit={submit} className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
     <label className="text-sm font-medium">School *<select className={field} required value={form.schoolId} onChange={e=>setForm({...form,schoolId:e.target.value,assetId:""})}><option value="">Select school</option>{schools.map(s=><option key={s.id} value={s.id}>{s.name} ({s.schoolCode})</option>)}</select></label>
     <label className="text-sm font-medium">Affected asset (optional)<select className={field} value={form.assetId} onChange={e=>setForm({...form,assetId:e.target.value})}><option value="">General facility issue</option>{schoolAssets.map(a=><option key={a.id} value={a.id}>{a.assetCode} — {a.assetName}</option>)}</select></label>
-    <label className="text-sm font-medium">Related project (optional)<select className={field} value={form.projectId} onChange={e=>setForm({...form,projectId:e.target.value})}><option value="">No linked project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.projectCode} — {p.title}</option>)}</select></label>
+    <label className="text-sm font-medium">Related project (optional)<select className={field} value={form.projectId} onChange={e=>setForm({...form,projectId:e.target.value})}><option value="">No linked project</option>{schoolProjects.map(p=><option key={p.id} value={p.id}>{p.projectCode} — {p.title}</option>)}</select></label>
     <label className="text-sm font-medium">Issue category *<input className={field} required maxLength={120} value={form.issueCategory} onChange={e=>setForm({...form,issueCategory:e.target.value})} placeholder="e.g. Roofing, water supply, electrical"/></label>
     <label className="text-sm font-medium">Priority *<select className={field} value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}>{["LOW","MEDIUM","HIGH","URGENT"].map(p=><option key={p}>{p}</option>)}</select></label>
     <label className="text-sm font-medium">Estimated cost (₦)<input className={field} type="number" min="0" step="0.01" value={form.estimatedCost} onChange={e=>setForm({...form,estimatedCost:e.target.value})}/></label>
