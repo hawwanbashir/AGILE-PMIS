@@ -43,6 +43,7 @@ model User {
   assetConditionInspections SchoolAssetConditionInspection[]
   stocktakesCreated SchoolAssetStocktake[] @relation("StocktakeCreator")
   stocktakesReviewed SchoolAssetStocktake[] @relation("StocktakeReviewer")
+  mobileAccessTokens MobileAccessToken[]
 }
 
 model Lga {
@@ -743,4 +744,20 @@ model SchoolAssetStocktakeLine {
   @@unique([stocktakeId, assetId])
   @@index([assetId])
   @@index([stocktakeId, countedQuantity])
+}
+
+
+model MobileAccessToken {
+  id          String   @id @default(cuid())
+  tokenHash   String   @unique
+  deviceLabel String
+  userId      String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([revokedAt, expiresAt])
 }
