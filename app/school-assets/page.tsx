@@ -192,6 +192,7 @@ export default function SchoolAssetsPage() {
           <div className="flex flex-wrap gap-3">
             <a href="/school-assets/movements" className="rounded-lg border border-blue-700 px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">Asset Transfers & History</a>
             <a href="/school-assets/lifecycle" className="rounded-lg border border-amber-600 px-5 py-3 text-sm font-semibold text-amber-700 hover:bg-amber-50">Retirement & Disposal</a>
+            <a href="/school-assets/reports" className="rounded-lg border border-indigo-700 px-5 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">Inventory Reports</a>
             <a href="/school-assets/inspections" className="rounded-lg border border-teal-700 px-5 py-3 text-sm font-semibold text-teal-700 hover:bg-teal-50">Condition Inspections</a>
             <button
             onClick={() => {
