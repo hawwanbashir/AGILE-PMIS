@@ -28,12 +28,15 @@ export async function POST(request: Request) {
   const access = await authorizeApi("finance.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    const requestCode = typeof body.requestCode === "string" ? body.requestCode.trim() : "";
-    const allocationId = typeof body.allocationId === "string" ? body.allocationId : "";
-    const title = typeof body.title === "string" ? body.title.trim() : "";
-    const justification = typeof body.justification === "string" ? body.justification.trim() : "";
-    const amount = parseMoneyCents(body.amountRequested);
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
+    const payload = body as Record<string, unknown>;
+    const requestCode = typeof payload.requestCode === "string" ? payload.requestCode.trim() : "";
+    const allocationId = typeof payload.allocationId === "string" ? payload.allocationId : "";
+    const title = typeof payload.title === "string" ? payload.title.trim() : "";
+    const justification = typeof payload.justification === "string" ? payload.justification.trim() : "";
+    const amount = parseMoneyCents(payload.amountRequested);
     if (!requestCode || requestCode.length > 60 || !allocationId || !title || title.length > 200 || !justification || justification.length > 5000 || amount === null || amount <= 0n) return NextResponse.json({ error: "Provide request code, allocation, title, justification and a positive amount." }, { status: 400 });
     const allocation = await prisma.budgetAllocation.findUnique({ where: { id: allocationId }, select: { id: true, lgaId: true, status: true } });
     if (!allocation) return NextResponse.json({ error: "Budget allocation was not found." }, { status: 404 });
@@ -46,6 +49,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ request: created }, { status: 201 });
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Request code already exists." }, { status: 409 });
     console.error("Expenditure POST error:", error);
     return NextResponse.json({ error: "Unable to create expenditure request." }, { status: 500 });
@@ -63,15 +67,18 @@ export async function PATCH(request: Request) {
   const money = formatMoneyCents;
 
   try {
-    const body = await request.json();
-    const id = typeof body.id === "string" ? body.id.trim() : "";
-    const status = body.status as ExpenditureStatus;
-    const reviewComment = typeof body.reviewComment === "string" ? body.reviewComment.trim().slice(0, 2000) : "";
-    const approvedInput = body.amountApproved === undefined ? undefined : cents(body.amountApproved);
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
+    const payload = body as Record<string, unknown>;
+    const id = typeof payload.id === "string" ? payload.id.trim() : "";
+    const status = payload.status as ExpenditureStatus;
+    const reviewComment = typeof payload.reviewComment === "string" ? payload.reviewComment.trim().slice(0, 2000) : "";
+    const approvedInput = payload.amountApproved === undefined ? undefined : cents(payload.amountApproved);
     if (!id || (status !== ExpenditureStatus.APPROVED && status !== ExpenditureStatus.REJECTED)) {
       return NextResponse.json({ error: "Request ID and APPROVED or REJECTED status are required." }, { status: 400 });
     }
-    if (body.amountApproved !== undefined && approvedInput === null) {
+    if (payload.amountApproved !== undefined && approvedInput === null) {
       return NextResponse.json({ error: "Approved amount must be a non-negative amount with at most two decimal places." }, { status: 400 });
     }
     if (status === ExpenditureStatus.REJECTED && !reviewComment) {
