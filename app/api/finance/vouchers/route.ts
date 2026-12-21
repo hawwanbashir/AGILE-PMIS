@@ -38,12 +38,12 @@ export async function POST(request: Request) {
     const body: unknown = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
     const input = body as Record<string, unknown>;
-    const voucherNumber = typeof input.voucherNumber === "string" ? body.voucherNumber.trim().slice(0, 80) : "";
-    const payeeName = typeof input.payeeName === "string" ? body.payeeName.trim().slice(0, 200) : "";
-    const purpose = typeof input.purpose === "string" ? body.purpose.trim().slice(0, 2000) : "";
-    const paymentMethod = typeof input.paymentMethod === "string" ? body.paymentMethod.trim().toUpperCase() : "";
+    const voucherNumber = typeof input.voucherNumber === "string" ? input.voucherNumber.trim().slice(0, 80) : "";
+    const payeeName = typeof input.payeeName === "string" ? input.payeeName.trim().slice(0, 200) : "";
+    const purpose = typeof input.purpose === "string" ? input.purpose.trim().slice(0, 2000) : "";
+    const paymentMethod = typeof input.paymentMethod === "string" ? input.paymentMethod.trim().toUpperCase() : "";
     const amount = cents(input.amount);
-    const expenditureId = typeof input.expenditureId === "string" && body.expenditureId.trim() ? body.expenditureId.trim() : null;
+    const expenditureId = typeof input.expenditureId === "string" && input.expenditureId.trim() ? input.expenditureId.trim() : null;
     if ((!isStateWideRole(access.user.role) && !expenditureId) || !voucherNumber || !payeeName || !purpose ||
         !["BANK_TRANSFER", "CHEQUE", "CASH", "OTHER"].includes(paymentMethod) ||
         amount === null || amount <= 0n) {
@@ -98,11 +98,11 @@ export async function PATCH(request: Request) {
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
     const input = body as Record<string, unknown>;
     const id = typeof input.id === "string" ? input.id.trim() : "";
-    const action = typeof input.action === "string" ? body.action.toUpperCase() : "";
+    const action = typeof input.action === "string" ? input.action.toUpperCase() : "";
     if (!id || !["SUBMIT", "APPROVE", "REJECT", "MARK_PAID", "VOID"].includes(action)) return NextResponse.json({ error: "Voucher ID and valid action are required." }, { status: 400 });
     if (["APPROVE", "REJECT", "MARK_PAID", "VOID"].includes(action) && !stateApprover(access.user.role)) return NextResponse.json({ error: "State-level approval authority is required." }, { status: 403 });
-    const reason = typeof input.reason === "string" ? body.reason.trim().slice(0, 1500) : "";
-    const reference = typeof input.paymentReference === "string" ? body.paymentReference.trim().slice(0, 160) : "";
+    const reason = typeof input.reason === "string" ? input.reason.trim().slice(0, 1500) : "";
+    const reference = typeof input.paymentReference === "string" ? input.paymentReference.trim().slice(0, 160) : "";
     if (action === "REJECT" && !reason) return NextResponse.json({ error: "A rejection reason is required." }, { status: 400 });
     if (action === "MARK_PAID" && !reference) return NextResponse.json({ error: "A payment reference is required." }, { status: 400 });
 
