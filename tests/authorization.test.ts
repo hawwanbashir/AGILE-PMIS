@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { UserRole } from "@prisma/client";
 import { hasPermission, isIndependentReviewer } from "../lib/authorization";
 import { parseMobileBearerToken } from "../lib/mobile-bearer-token";
+import { isValidFiscalYearFilter, parseObservationDate } from "../lib/indicator-validation";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -81,4 +82,21 @@ test("beneficiary verification enforces separation of duties", () => {
 test("record reviewers must be independent from submitters", () => {
   assert.equal(isIndependentReviewer("officer-1", "officer-1"), false);
   assert.equal(isIndependentReviewer("officer-1", "officer-2"), true);
+});
+
+test("indicator query fiscal years reject malformed and out-of-range values", () => {
+  assert.equal(isValidFiscalYearFilter(null), true);
+  assert.equal(isValidFiscalYearFilter("2026"), true);
+  assert.equal(isValidFiscalYearFilter("1999"), false);
+  assert.equal(isValidFiscalYearFilter("2201"), false);
+  assert.equal(isValidFiscalYearFilter("20x6"), false);
+  assert.equal(isValidFiscalYearFilter(""), false);
+});
+
+test("indicator observations accept real calendar dates only", () => {
+  assert.equal(parseObservationDate("2026-12-21")?.toISOString(), "2026-12-21T00:00:00.000Z");
+  assert.equal(parseObservationDate("2026-02-29"), null);
+  assert.equal(parseObservationDate("2026-13-01"), null);
+  assert.equal(parseObservationDate("2026-12-21T12:00:00Z"), null);
+  assert.equal(parseObservationDate(null), null);
 });
