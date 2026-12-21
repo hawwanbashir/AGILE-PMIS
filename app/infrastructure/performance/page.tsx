@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 
 type Report = {
   generatedAt: string;
-  summary: { totalProjects:number; projectsWithProgress:number; averageLatestProgress:number; progressUpdates:number; inspections:number; facilityAssessments:number; nonFunctionalFacilities:number };
+  summary: { totalProjects:number; projectsWithProgress:number; averageLatestProgress:number; progressUpdates:number; inspections:number; facilityAssessments:number; nonFunctionalFacilities:number; maintenanceRequests:number; maintenanceEstimatedCost:string; maintenanceActualCost:string };
   projectStatuses: {status:string;count:number}[];
   inspectionStatuses: {status:string;count:number}[];
-  facilityConditions: {condition:string;count:number}[];
+  facilityConditions: {condition:string;count:number}[];\n  maintenanceStatuses: {status:string;count:number}[];\n  maintenancePriorities: {priority:string;count:number}[];
   projects: {id:string;projectCode:string;title:string;status:string;lga:string;approvedBudget:string|null;contractAmount:string|null;latestProgress:{reportDate:string;progressPercent:number;expenditureToDate:string|null}|null;latestInspection:{inspectionDate:string;progressPercent:number;qualityRating:string;safetyCompliant:boolean;status:string}|null}[];
 };
 
@@ -36,7 +36,7 @@ export default function InfrastructurePerformancePage() {
     {report&&<>
       <p className="text-xs text-slate-500">Generated {date(report.generatedAt)} · Missing reports are not treated as zero progress.</p>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[["Projects",report.summary.totalProjects],["Projects with progress reports",report.summary.projectsWithProgress],["Average latest reported progress",report.summary.averageLatestProgress+"%"],["Progress updates",report.summary.progressUpdates],["Site inspections",report.summary.inspections],["Facility assessments",report.summary.facilityAssessments],["Non-functional facilities",report.summary.nonFunctionalFacilities]].map(([label,value])=><article key={String(label)} className={card}><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-slate-900">{value}</p></article>)}
+        {[["Projects",report.summary.totalProjects],["Projects with progress reports",report.summary.projectsWithProgress],["Average latest reported progress",report.summary.averageLatestProgress+"%"],["Progress updates",report.summary.progressUpdates],["Site inspections",report.summary.inspections],["Facility assessments",report.summary.facilityAssessments],["Non-functional facilities",report.summary.nonFunctionalFacilities],["Maintenance requests",report.summary.maintenanceRequests],["Estimated maintenance cost",money(report.summary.maintenanceEstimatedCost)],["Actual maintenance cost",money(report.summary.maintenanceActualCost)]].map(([label,value])=><article key={String(label)} className={card}><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-2xl font-bold text-slate-900">{value}</p></article>)}
       </section>
       <section className="grid gap-4 lg:grid-cols-3">
         <article className={card}><h2 className="font-semibold">Project status</h2>{report.projectStatuses.length?report.projectStatuses.map(x=><div key={x.status} className="mt-3 flex justify-between text-sm"><span>{x.status.replaceAll("_"," ")}</span><strong>{x.count}</strong></div>):<p className="mt-3 text-sm text-slate-500">No project records.</p>}</article>
