@@ -24,9 +24,17 @@ type ApiError = { error?: string };
 type Lga = { id: string; name: string };
 type School = { id: string; name: string; lgaId: string };
 type Visit = { id: string; visitDate: string; findings: string; status: string; school?: { name: string } | null };
+type Asset = { id: string; assetCode: string; assetName: string; category: string; condition: string; status: string; quantity: number; school: { id: string; name: string } };
+type AssetInspection = { id: string; condition: string; inspectionDate: string; findings: string; recommendedAction: string | null; asset: { assetCode: string; assetName: string; school?: { name: string } } };
 
 const TOKEN_KEY = "agilemis.mobile.access-token";
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+const HAS_SECURE_API_URL = API_BASE_URL.startsWith("https://");
+
+function localDateInput() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
 
 async function readJson<T>(response: Response): Promise<T> {
   const data = (await response.json()) as T & ApiError;
@@ -46,6 +54,16 @@ export default function App() {
   const [lgas, setLgas] = useState<Lga[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [assetInspections, setAssetInspections] = useState<AssetInspection[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+  const [inspectionCondition, setInspectionCondition] = useState("GOOD");
+  const [inspectionFunctional, setInspectionFunctional] = useState(true);
+  const [inspectionFindings, setInspectionFindings] = useState("");
+  const [inspectionAction, setInspectionAction] = useState("");
+  const [inspectionDate, setInspectionDate] = useState(localDateInput());
+  const [nextInspectionDate, setNextInspectionDate] = useState("");
+  const [submittingInspection, setSubmittingInspection] = useState(false);
   const [fieldLoading, setFieldLoading] = useState(false);
   const [fieldError, setFieldError] = useState("");
   const [selectedLgaId, setSelectedLgaId] = useState("");
@@ -56,7 +74,7 @@ export default function App() {
   const [submittingVisit, setSubmittingVisit] = useState(false);
 
   const loadProfile = useCallback(async (accessToken: string) => {
-    if (!API_BASE_URL) throw new Error("Set EXPO_PUBLIC_API_URL to your AGILEMIS HTTPS staging URL.");
+    if (!HAS_SECURE_API_URL) throw new Error("Set EXPO_PUBLIC_API_URL to an HTTPS AGILEMIS staging URL.");
     const response = await fetch(`${API_BASE_URL}/api/mobile/auth/me`, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
     });
@@ -68,8 +86,8 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        if (!API_BASE_URL) {
-          if (active) setError("Configure EXPO_PUBLIC_API_URL before signing in.");
+        if (!HAS_SECURE_API_URL) {
+          if (active) setError("Configure EXPO_PUBLIC_API_URL with an HTTPS staging URL before signing in.");
           return;
         }
         const stored = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -95,16 +113,22 @@ export default function App() {
         fetch(API_BASE_URL + "/api/lgas", { headers }),
         fetch(API_BASE_URL + "/api/schools", { headers }),
         fetch(API_BASE_URL + "/api/monitoring-visits", { headers }),
+        fetch(API_BASE_URL + "/api/school-assets", { headers }),
+        fetch(API_BASE_URL + "/api/school-assets/inspections", { headers }),
       ]);
       const results = await Promise.allSettled([
         readJson<Lga[]>(responses[0]),
         readJson<School[]>(responses[1]),
         readJson<{ visits: Visit[] }>(responses[2]),
+        readJson<Asset[]>(responses[3]),
+        readJson<AssetInspection[]>(responses[4]),
       ]);
       const errors: string[] = [];
       if (results[0].status === "fulfilled") setLgas(results[0].value); else errors.push("LGA list unavailable");
       if (results[1].status === "fulfilled") setSchools(results[1].value); else errors.push("School list unavailable");
       if (results[2].status === "fulfilled") setVisits(results[2].value.visits ?? []); else errors.push("Monitoring visit access unavailable");
+      if (results[3].status === "fulfilled") setAssets(results[3].value); else errors.push("School asset register unavailable");
+      if (results[4].status === "fulfilled") setAssetInspections(results[4].value); else errors.push("Asset inspection history unavailable");
       if (errors.length) setFieldError(errors.join("; ") + ". Your account permissions may limit some mobile functions.");
     } catch (e) {
       setFieldError(e instanceof Error ? e.message : "Unable to load field data.");
@@ -113,7 +137,7 @@ export default function App() {
 
   useEffect(() => {
     if (token) void loadFieldData(token);
-    else { setLgas([]); setSchools([]); setVisits([]); }
+    else { setLgas([]); setSchools([]); setVisits([]); setAssets([]); setAssetInspections([]); }
   }, [token, loadFieldData]);
 
   async function submitVisit() {
@@ -135,10 +159,34 @@ export default function App() {
     } finally { setSubmittingVisit(false); }
   }
 
+
+  async function submitAssetInspection() {
+    if (!token || !selectedAssetId || inspectionFindings.trim().length < 5) {
+      setFieldError("Select an asset and enter inspection findings of at least five characters."); return;
+    }
+    setSubmittingInspection(true); setFieldError(""); setNotice("");
+    try {
+      const response = await fetch(API_BASE_URL + "/api/school-assets/inspections", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          assetId: selectedAssetId, condition: inspectionCondition, functional: inspectionFunctional,
+          findings: inspectionFindings.trim(), recommendedAction: inspectionAction.trim() || null,
+          inspectionDate, nextInspectionDate: nextInspectionDate || null,
+        }),
+      });
+      await readJson<AssetInspection>(response);
+      setInspectionFindings(""); setInspectionAction(""); setNotice("School asset inspection recorded successfully.");
+      await loadFieldData(token);
+    } catch (e) {
+      setFieldError(e instanceof Error ? e.message : "Unable to record asset inspection.");
+    } finally { setSubmittingInspection(false); }
+  }
+
   async function signIn() {
     setBusy(true); setError(""); setNotice("");
     try {
-      if (!API_BASE_URL) throw new Error("Set EXPO_PUBLIC_API_URL to your AGILEMIS HTTPS staging URL.");
+      if (!HAS_SECURE_API_URL) throw new Error("Set EXPO_PUBLIC_API_URL to an HTTPS AGILEMIS staging URL.");
       const response = await fetch(`${API_BASE_URL}/api/mobile/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -158,7 +206,7 @@ export default function App() {
   async function signOut() {
     setBusy(true); setError(""); setNotice("");
     try {
-      if (token && API_BASE_URL) {
+      if (token && HAS_SECURE_API_URL) {
         await fetch(`${API_BASE_URL}/api/mobile/auth/logout`, {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -168,12 +216,15 @@ export default function App() {
       // The server token may already be expired or the device may be offline.
     } finally {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
-      setToken(null); setUser(null); setBusy(false); setSelectedLgaId(""); setSelectedSchoolId("");
+      setToken(null); setUser(null); setBusy(false); setSelectedLgaId(""); setSelectedSchoolId(""); setSelectedAssetId("");
+      setFindings(""); setRecommendations(""); setInspectionFindings(""); setInspectionAction(""); setNextInspectionDate("");
+      setInspectionCondition("GOOD"); setInspectionFunctional(true); setVisitDate(localDateInput()); setInspectionDate(localDateInput());
       setNotice("The token was removed from this device. If offline, server-side expiry still applies.");
     }
   }
 
-  const canSignIn = Boolean(email.trim() && password && deviceLabel.trim() && !busy && API_BASE_URL);
+  const canSignIn = Boolean(email.trim() && password && deviceLabel.trim() && !busy && HAS_SECURE_API_URL);
+  const canManageAssets = Boolean(user && ["SUPER_ADMIN", "STATE_COORDINATOR", "LGA_OFFICER"].includes(user.role));
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -215,6 +266,26 @@ export default function App() {
             <Pressable accessibilityRole="button" disabled={submittingVisit || fieldLoading} onPress={submitVisit} style={[styles.primaryButton, (submittingVisit || fieldLoading) && styles.disabled]}><Text style={styles.primaryButtonText}>{submittingVisit ? "Submitting…" : "Submit monitoring visit"}</Text></Pressable>
             <Text style={styles.label}>RECENT MONITORING VISITS</Text>
             {visits.length === 0 ? <Text style={styles.muted}>No visits available or your account cannot read monitoring visits.</Text> : visits.slice(0, 20).map(item => <View key={item.id} style={styles.visitCard}><Text style={styles.visitTitle}>{item.school?.name ?? "Project / field visit"}</Text><Text style={styles.muted}>{String(item.visitDate).slice(0, 10)} · {item.status}</Text><Text numberOfLines={3} style={styles.visitBody}>{item.findings}</Text></View>)}
+            <Text style={styles.label}>SCHOOL ASSET REGISTER</Text>
+            {assets.length === 0 ? <Text style={styles.muted}>No assets available or your account cannot read the asset register.</Text> : assets.slice(0, 100).map(item => <Pressable key={item.id} onPress={() => setSelectedAssetId(item.id)} style={[styles.assetCard, selectedAssetId === item.id && styles.assetCardSelected]}><Text style={styles.visitTitle}>{item.assetCode} · {item.assetName}</Text><Text style={styles.muted}>{item.school.name} · {item.category} · Qty {item.quantity}</Text><Text style={styles.muted}>Condition: {item.condition} · Status: {item.status}</Text></Pressable>)}
+            {canManageAssets ? <>
+              <Text style={styles.label}>RECORD ASSET CONDITION INSPECTION</Text>
+              <Text style={styles.muted}>{selectedAssetId ? "Selected asset: " + (assets.find(item => item.id === selectedAssetId)?.assetCode ?? selectedAssetId) : "Select an asset from the register above."}</Text>
+              <Text style={styles.label}>CONDITION</Text>
+              <View style={styles.choiceList}>{["EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL"].map(value => <Pressable key={value} onPress={() => setInspectionCondition(value)} style={[styles.choice, inspectionCondition === value && styles.choiceSelected]}><Text style={[styles.choiceText, inspectionCondition === value && styles.choiceTextSelected]}>{value}</Text></Pressable>)}</View>
+              <Pressable onPress={() => setInspectionFunctional(value => !value)} style={[styles.choice, inspectionFunctional ? styles.choiceSelected : styles.assetCard]}><Text style={styles.choiceText}>{inspectionFunctional ? "FUNCTIONAL · Tap to mark non-functional" : "NOT FUNCTIONAL · Tap to mark functional"}</Text></Pressable>
+              <Text style={styles.label}>INSPECTION DATE (YYYY-MM-DD)</Text>
+              <TextInput value={inspectionDate} onChangeText={setInspectionDate} placeholder="YYYY-MM-DD" style={styles.input} />
+              <Text style={styles.label}>NEXT INSPECTION DATE (OPTIONAL)</Text>
+              <TextInput value={nextInspectionDate} onChangeText={setNextInspectionDate} placeholder="YYYY-MM-DD" style={styles.input} />
+              <Text style={styles.label}>INSPECTION FINDINGS</Text>
+              <TextInput multiline value={inspectionFindings} onChangeText={setInspectionFindings} placeholder="Describe the asset condition and findings" style={[styles.input, styles.multiline]} />
+              <Text style={styles.label}>RECOMMENDED ACTION (OPTIONAL)</Text>
+              <TextInput multiline value={inspectionAction} onChangeText={setInspectionAction} placeholder="Repairs, replacement or follow-up actions" style={[styles.input, styles.multiline]} />
+              <Pressable accessibilityRole="button" disabled={submittingInspection || fieldLoading || !selectedAssetId} onPress={submitAssetInspection} style={[styles.primaryButton, (submittingInspection || fieldLoading || !selectedAssetId) && styles.disabled]}><Text style={styles.primaryButtonText}>{submittingInspection ? "Saving inspection…" : "Save asset inspection"}</Text></Pressable>
+            </> : <Text style={styles.small}>Your role has read-only asset access. An authorized asset manager can record condition inspections.</Text>}
+            <Text style={styles.label}>RECENT ASSET INSPECTIONS</Text>
+            {assetInspections.length === 0 ? <Text style={styles.muted}>No asset inspections available.</Text> : assetInspections.slice(0, 15).map(item => <View key={item.id} style={styles.visitCard}><Text style={styles.visitTitle}>{item.asset.assetCode} · {item.asset.assetName}</Text><Text style={styles.muted}>{item.asset.school?.name ?? "School"} · {String(item.inspectionDate).slice(0, 10)} · {item.condition}</Text><Text numberOfLines={3} style={styles.visitBody}>{item.findings}</Text></View>)}
             <Pressable accessibilityRole="button" onPress={signOut} style={styles.secondaryButton}><Text style={styles.secondaryButtonText}>Sign out</Text></Pressable>
             <Text style={styles.small}>Online-only field workflow. Records are submitted directly to AGILEMIS; beneficiary and safeguarding records are not cached on this device.</Text>
           </View>
@@ -268,6 +339,8 @@ const styles = StyleSheet.create({
   choiceTextSelected: { color: "#1e40af", fontWeight: "800" },
   multiline: { minHeight: 86, textAlignVertical: "top" },
   visitCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8 },
+  assetCard: { borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 10, padding: 12, marginTop: 8, backgroundColor: "#fff" },
+  assetCardSelected: { borderColor: "#1d4ed8", backgroundColor: "#dbeafe" },
   visitTitle: { color: "#0f172a", fontSize: 14, fontWeight: "800" },
   visitBody: { color: "#334155", fontSize: 12, lineHeight: 18, marginTop: 6 },
   small: { color: "#64748b", fontSize: 11, lineHeight: 17, marginTop: 18 },
