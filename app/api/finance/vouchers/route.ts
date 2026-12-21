@@ -73,7 +73,7 @@ export async function PATCH(request: Request) {
         (action === "APPROVE" && current.status === VoucherStatus.SUBMITTED) ||
         (action === "REJECT" && current.status === VoucherStatus.SUBMITTED) ||
         (action === "MARK_PAID" && current.status === VoucherStatus.APPROVED) ||
-        (action === "VOID" && [VoucherStatus.DRAFT, VoucherStatus.SUBMITTED, VoucherStatus.APPROVED].includes(current.status));
+        (action === "VOID" && ([VoucherStatus.DRAFT, VoucherStatus.SUBMITTED, VoucherStatus.APPROVED] as VoucherStatus[]).includes(current.status));
       if (!allowed) throw new Error("INVALID_STATE");
       const updated = await tx.paymentVoucher.update({ where: { id }, data: { status: next, ...(action === "APPROVE" ? { approvedById: access.user.id } : {}), ...(action === "MARK_PAID" ? { paymentReference: reference, paidAt: new Date() } : {}) } });
       await tx.auditLog.create({ data: { userId: access.user.id, action: "PAYMENT_VOUCHER_" + action, entity: "PaymentVoucher", entityId: id, details: { reason: reason || null, paymentReference: reference || null } } });
