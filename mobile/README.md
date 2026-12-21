@@ -11,6 +11,8 @@ The first online mobile client is implemented as an Expo / React Native TypeScri
 - Current role and LGA assignment displayed from the server.
 - LGA- and school-scoped monitoring visit submission with findings and recommendations.
 - Recent monitoring visit register, subject to the user's `monitoring.read` permission.
+- LGA-scoped school asset register and recent condition inspection history.
+- Asset condition inspection submission for roles with `school_assets.manage` permission.
 - Online-only operation; no beneficiary or safeguarding data is cached locally.
 
 The mobile token is revocable, expires after 30 days and is checked against the current active user and permissions on each API request. The API limits each user to five active device tokens.
