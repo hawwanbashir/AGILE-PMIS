@@ -7,7 +7,9 @@ type Report = {
   summary: { totalProjects:number; projectsWithProgress:number; averageLatestProgress:number; progressUpdates:number; inspections:number; facilityAssessments:number; nonFunctionalFacilities:number; maintenanceRequests:number; maintenanceEstimatedCost:string; maintenanceActualCost:string };
   projectStatuses: {status:string;count:number}[];
   inspectionStatuses: {status:string;count:number}[];
-  facilityConditions: {condition:string;count:number}[];\n  maintenanceStatuses: {status:string;count:number}[];\n  maintenancePriorities: {priority:string;count:number}[];
+  facilityConditions: {condition:string;count:number}[];
+  maintenanceStatuses: {status:string;count:number}[];
+  maintenancePriorities: {priority:string;count:number}[];
   projects: {id:string;projectCode:string;title:string;status:string;lga:string;approvedBudget:string|null;contractAmount:string|null;latestProgress:{reportDate:string;progressPercent:number;expenditureToDate:string|null}|null;latestInspection:{inspectionDate:string;progressPercent:number;qualityRating:string;safetyCompliant:boolean;status:string}|null}[];
 };
 
