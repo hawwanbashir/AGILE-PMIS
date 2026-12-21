@@ -62,10 +62,15 @@ export async function POST(request: Request) {
     }
     const status = body.status === undefined ? ProjectStatus.PLANNED : body.status as ProjectStatus;
     if (!Object.values(ProjectStatus).includes(status)) return NextResponse.json({ error: "Invalid project status." }, { status: 400 });
-    const money = (value: unknown) => value === undefined || value === null || value === "" ? null : (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : NaN);
+    const money = (value: unknown) => {
+      if (value === undefined || value === null || value === "") return null;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || Math.abs(Math.round(value * 100) - value * 100) > 1e-7) return NaN;
+      return value;
+    };
     const approvedBudget = money(body.approvedBudget);
     const contractAmount = money(body.contractAmount);
-    if (Number.isNaN(approvedBudget) || Number.isNaN(contractAmount)) return NextResponse.json({ error: "Budget and contract amount must be non-negative numbers." }, { status: 400 });
+    if (Number.isNaN(approvedBudget) || Number.isNaN(contractAmount)) return NextResponse.json({ error: "Budget and contract amount must be non-negative amounts with no more than two decimal places." }, { status: 400 });
+    if (approvedBudget !== null && contractAmount !== null && contractAmount > approvedBudget) return NextResponse.json({ error: "Contract amount cannot exceed the approved project budget." }, { status: 400 });
     const parseDate = (value: unknown) => value ? new Date(String(value)) : null;
     const startDate = parseDate(body.startDate);
     const expectedCompletion = parseDate(body.expectedCompletion);
