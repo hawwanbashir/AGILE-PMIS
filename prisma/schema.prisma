@@ -38,6 +38,8 @@ model User {
   maintenanceRequestsCreated InfrastructureMaintenanceRequest[] @relation("MaintenanceRequester")
   maintenanceRequestsAssigned InfrastructureMaintenanceRequest[] @relation("MaintenanceAssignee")
   assetMovementsPerformed SchoolAssetMovement[] @relation("AssetMovementActor")
+  assetDisposalRequestsCreated SchoolAssetDisposalRequest[] @relation("AssetDisposalRequester")
+  assetDisposalRequestsReviewed SchoolAssetDisposalRequest[] @relation("AssetDisposalReviewer")
 }
 
 model Lga {
@@ -281,6 +283,7 @@ model SchoolAsset {
   school          School   @relation(fields: [schoolId], references: [id])
   maintenanceRequests InfrastructureMaintenanceRequest[]
   movements SchoolAssetMovement[]
+  disposalRequests SchoolAssetDisposalRequest[]
 
   @@index([schoolId])
   @@index([category])
@@ -616,4 +619,39 @@ model SchoolAssetMovement {
   @@index([fromSchoolId, movedAt])
   @@index([toSchoolId, movedAt])
   @@index([movedById, movedAt])
+}
+
+
+enum AssetDisposalRequestType {
+  RETIRE
+  DISPOSE
+}
+
+enum AssetDisposalRequestStatus {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model SchoolAssetDisposalRequest {
+  id             String @id @default(cuid())
+  assetId        String
+  requestType    AssetDisposalRequestType
+  reason         String
+  evidenceNote   String?
+  status         AssetDisposalRequestStatus @default(SUBMITTED)
+  requestedById  String
+  reviewedById   String?
+  reviewNote     String?
+  requestedAt    DateTime @default(now())
+  reviewedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  asset          SchoolAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  requestedBy    User @relation("AssetDisposalRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  reviewedBy     User? @relation("AssetDisposalReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([assetId, status])
+  @@index([status, requestedAt])
+  @@index([requestedById, requestedAt])
 }
