@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
-import { schoolLgaFilter } from "@/lib/lga-authorization";
+import { canAccessSchoolLga } from "@/lib/lga-authorization";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -23,8 +23,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         include: { asset: { include: { school: { select: { id: true, lgaId: true } } } } },
       });
       if (!item) return { error: "Lifecycle request was not found.", status: 404 as const };
-      const scope = schoolLgaFilter(access.user);
-      if (scope.lgaId && item.asset.school.lgaId !== scope.lgaId) return { error: "You cannot review requests outside your assigned LGA.", status: 403 as const };
+      if (!canAccessSchoolLga(access.user, item.asset.school)) return { error: "You cannot review requests outside your assigned LGA.", status: 403 as const };
       if (item.status !== "SUBMITTED") return { error: "This request has already been reviewed.", status: 409 as const };
       if (item.requestedById === access.user.id) return { error: "The requester cannot approve or reject their own asset lifecycle request.", status: 403 as const };
 
