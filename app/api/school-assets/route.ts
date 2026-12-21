@@ -56,6 +56,8 @@ export async function POST(request: NextRequest) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid asset payload." }, { status: 400 });
+    const text = (value: unknown, max = 500) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
     const {
       assetCode,
@@ -74,12 +76,11 @@ export async function POST(request: NextRequest) {
       remarks,
     } = body;
 
-    if (
-      !assetCode?.trim() ||
-      !assetName?.trim() ||
-      !category?.trim() ||
-      !schoolId
-    ) {
+    const cleanAssetCode = text(assetCode, 80);
+    const cleanAssetName = text(assetName, 200);
+    const cleanCategory = text(category, 100);
+    const cleanSchoolId = text(schoolId, 80);
+    if (!cleanAssetCode || !cleanAssetName || !cleanCategory || !cleanSchoolId) {
       return NextResponse.json(
         { error: "Asset code, name, category and school are required." },
         { status: 400 }
@@ -98,8 +99,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const costText = acquisitionCost === "" || acquisitionCost == null ? null : String(acquisitionCost).trim();
+    const costNumber = costText === null ? null : Number(costText);
+    if (costText !== null && (costNumber === null || !Number.isFinite(costNumber) || costNumber < 0 || Math.abs(Math.round(costNumber * 100) - costNumber * 100) > 1e-7)) {
+      return NextResponse.json({ error: "Acquisition cost must be a non-negative amount with no more than two decimal places." }, { status: 400 });
+    }
+    const parsedAcquisitionDate = acquisitionDate ? new Date(String(acquisitionDate)) : null;
+    if (parsedAcquisitionDate && Number.isNaN(parsedAcquisitionDate.getTime())) {
+      return NextResponse.json({ error: "Acquisition date is invalid." }, { status: 400 });
+    }
+
     const school = await prisma.school.findUnique({
-      where: { id: schoolId },
+      where: { id: cleanSchoolId },
       select: { id: true, lgaId: true },
     });
 
@@ -114,25 +125,20 @@ export async function POST(request: NextRequest) {
 
     const asset = await prisma.schoolAsset.create({
       data: {
-        assetCode: assetCode.trim(),
-        assetName: assetName.trim(),
-        category: category.trim(),
-        description: description || null,
-        schoolId,
+        assetCode: cleanAssetCode,
+        assetName: cleanAssetName,
+        category: cleanCategory,
+        description: text(description, 2000) || null,
+        schoolId: cleanSchoolId,
         quantity: parsedQuantity,
-        acquisitionCost:
-          acquisitionCost !== "" && acquisitionCost != null
-            ? new Prisma.Decimal(acquisitionCost)
-            : null,
-        acquisitionDate: acquisitionDate
-          ? new Date(acquisitionDate)
-          : null,
-        condition: condition || "GOOD",
-        status: status || "ACTIVE",
-        location: location || null,
-        serialNumber: serialNumber || null,
-        supplier: supplier || null,
-        remarks: remarks || null,
+        acquisitionCost: costText !== null ? new Prisma.Decimal(costText) : null,
+        acquisitionDate: parsedAcquisitionDate,
+        condition: text(condition, 40) || "GOOD",
+        status: text(status, 40) || "ACTIVE",
+        location: text(location, 200) || null,
+        serialNumber: text(serialNumber, 120) || null,
+        supplier: text(supplier, 200) || null,
+        remarks: text(remarks, 2000) || null,
       },
       include: {
         school: {
