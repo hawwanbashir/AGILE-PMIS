@@ -35,7 +35,13 @@ export function validateSupplierInput(value: unknown):
   if (!supplierCode || !name) {
     return { ok: false, error: "Supplier code and name are required and must be within the allowed lengths." };
   }
-  if ([registrationNumber, email, phone, address, category].some((field) => field === undefined)) {
+  if (
+    registrationNumber === undefined ||
+    email === undefined ||
+    phone === undefined ||
+    address === undefined ||
+    category === undefined
+  ) {
     return { ok: false, error: "One or more optional supplier fields are invalid or too long." };
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
