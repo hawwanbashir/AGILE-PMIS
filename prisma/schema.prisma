@@ -463,6 +463,7 @@ model InfrastructureInspection {
   workmanship        String?
   defects            String?
   correctiveActions  String?
+  reviewNote         String?
   status             InfrastructureInspectionStatus @default(SUBMITTED)
   inspectorId        String
   reviewerId         String?
