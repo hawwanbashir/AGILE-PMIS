@@ -12,6 +12,11 @@ const PUBLIC_PATHS = new Set([
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (pathname.startsWith("/api/")) {
+    // API handlers own authentication: authorizeApi validates browser sessions or mobile Bearer tokens; bootstrap uses its dedicated secret.
+    return NextResponse.next();
+  }
+
   if (
     PUBLIC_PATHS.has(pathname) ||
     pathname.startsWith("/_next/") ||
