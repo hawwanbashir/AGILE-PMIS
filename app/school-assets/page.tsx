@@ -191,6 +191,7 @@ export default function SchoolAssetsPage() {
 
           <div className="flex flex-wrap gap-3">
             <a href="/school-assets/movements" className="rounded-lg border border-blue-700 px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">Asset Transfers & History</a>
+            <a href="/school-assets/inspections" className="rounded-lg border border-teal-700 px-5 py-3 text-sm font-semibold text-teal-700 hover:bg-teal-50">Condition Inspections</a>
             <button
             onClick={() => {
               setError("");
