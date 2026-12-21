@@ -3,6 +3,7 @@ import { BudgetAllocationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga, isStateWideRole } from "@/lib/lga-authorization";
+import { parseMoneyCents, formatMoneyCents } from "@/lib/money-validation";
 
 export async function GET(request: Request) {
   const access = await authorizeApi("finance.read");
@@ -33,23 +34,26 @@ export async function POST(request: Request) {
   const access = await authorizeApi("finance.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    const allocationCode = typeof body.allocationCode === "string" ? body.allocationCode.trim() : "";
-    const component = typeof body.component === "string" ? body.component.trim() : "";
-    const fiscalYear = Number(body.fiscalYear);
-    const amount = Number(body.allocatedAmount);
+    const body: unknown = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    const input = body as Record<string, unknown>;
+    const allocationCode = typeof input.allocationCode === "string" ? input.allocationCode.trim() : "";
+    const component = typeof input.component === "string" ? input.component.trim() : "";
+    const fiscalYear = Number(input.fiscalYear);
+    const amount = parseMoneyCents(input.allocatedAmount);
     const lgaId = typeof body.lgaId === "string" && body.lgaId.trim() ? body.lgaId.trim() : null;
-    if (!allocationCode || allocationCode.length > 60 || !component || component.length > 120 || !Number.isInteger(fiscalYear) || fiscalYear < 2000 || fiscalYear > 2200 || !Number.isFinite(amount) || amount <= 0) return NextResponse.json({ error: "Provide a valid code, component, fiscal year and positive allocation amount." }, { status: 400 });
+    if (!allocationCode || allocationCode.length > 60 || !component || component.length > 120 || !Number.isInteger(fiscalYear) || fiscalYear < 2000 || fiscalYear > 2200 || amount === null || amount <= 0n) return NextResponse.json({ error: "Provide a valid code, component, fiscal year and positive allocation amount." }, { status: 400 });
     if (lgaId && !canAccessLga(access.user.role, access.user.lgaId, lgaId)) return NextResponse.json({ error: "You cannot create an allocation outside your assigned LGA." }, { status: 403 });
     if (lgaId && !await prisma.lga.findUnique({ where: { id: lgaId }, select: { id: true } })) return NextResponse.json({ error: "Selected LGA was not found." }, { status: 400 });
     if (!lgaId && !isStateWideRole(access.user.role)) return NextResponse.json({ error: "An LGA assignment is required for your role." }, { status: 400 });
     const allocation = await prisma.$transaction(async tx => {
-      const created = await tx.budgetAllocation.create({ data: { allocationCode, fiscalYear, component, description: typeof body.description === "string" ? body.description.trim() || null : null, lgaId, allocatedAmount: amount, createdById: access.user.id } });
-      await tx.auditLog.create({ data: { userId: access.user.id, action: "BUDGET_ALLOCATION_CREATED", entity: "BudgetAllocation", entityId: created.id, details: { allocationCode, fiscalYear, lgaId, allocatedAmount: amount } } });
+      const created = await tx.budgetAllocation.create({ data: { allocationCode, fiscalYear, component, description: typeof input.description === "string" ? input.description.trim() || null : null, lgaId, allocatedAmount: formatMoneyCents(amount), createdById: access.user.id } });
+      await tx.auditLog.create({ data: { userId: access.user.id, action: "BUDGET_ALLOCATION_CREATED", entity: "BudgetAllocation", entityId: created.id, details: { allocationCode, fiscalYear, lgaId, allocatedAmount: formatMoneyCents(amount) } } });
       return created;
     });
     return NextResponse.json({ allocation }, { status: 201 });
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Allocation code already exists." }, { status: 409 });
     console.error("Finance budgets POST error:", error);
     return NextResponse.json({ error: "Unable to create budget allocation." }, { status: 500 });
@@ -60,9 +64,11 @@ export async function PATCH(request: Request) {
   const access = await authorizeApi("finance.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    const id = typeof body.id === "string" ? body.id.trim() : "";
-    const status = body.status as BudgetAllocationStatus;
+    const body: unknown = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    const input = body as Record<string, unknown>;
+    const id = typeof input.id === "string" ? input.id.trim() : "";
+    const status = input.status as BudgetAllocationStatus;
     if (!id || !Object.values(BudgetAllocationStatus).includes(status)) {
       return NextResponse.json({ error: "Allocation ID and valid status are required." }, { status: 400 });
     }
@@ -94,6 +100,7 @@ export async function PATCH(request: Request) {
     });
     return NextResponse.json({ allocation: updated });
   } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     const message = error instanceof Error ? error.message : "";
     const statusCode = message === "NOT_FOUND" ? 404 : message === "FORBIDDEN" || message === "SELF_REVIEW" ? 403 : message === "INVALID_STATE" ? 409 : 500;
     const errorText = message === "NOT_FOUND" ? "Allocation not found." :
