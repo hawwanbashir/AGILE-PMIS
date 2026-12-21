@@ -15,6 +15,7 @@ const navigation = [
   { href: "/workplans", label: "Workplans" },
   { href: "/monitoring", label: "Monitoring" },
   { href: "/finance", label: "Finance" },
+  { href: "/procurement", label: "Procurement" },
   { href: "/school-assets", label: "Assets" },
   { href: "/school-classes", label: "Classes" },
   { href: "/academic-years", label: "Academic years" },
