@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
 
     const costText = acquisitionCost === "" || acquisitionCost == null ? null : String(acquisitionCost).trim();
     const costNumber = costText === null ? null : Number(costText);
-    if (costText !== null && (!Number.isFinite(costNumber) || costNumber < 0 || Math.abs(Math.round(costNumber * 100) - costNumber * 100) > 1e-7)) {
+    if (costText !== null && (costNumber === null || !Number.isFinite(costNumber) || costNumber < 0 || Math.abs(Math.round(costNumber * 100) - costNumber * 100) > 1e-7)) {
       return NextResponse.json({ error: "Acquisition cost must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     }
     const parsedAcquisitionDate = acquisitionDate ? new Date(String(acquisitionDate)) : null;
