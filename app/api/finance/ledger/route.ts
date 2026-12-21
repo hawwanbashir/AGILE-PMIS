@@ -98,6 +98,8 @@ export async function PATCH(request: Request) {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${journalNumber}))`;
       const rows = await tx.financeLedgerEntry.findMany({ where: { journalNumber }, orderBy: { createdAt: "asc" } });
       if (rows.length < 2) throw new Error("NOT_FOUND");
+      if (action === "POST" && rows.some(row => row.createdById === access.user.id)) throw new Error("SELF_APPROVAL");
+      if (action === "REVERSE" && rows.some(row => row.postedById === access.user.id)) throw new Error("SELF_REVERSAL");
       const expected = action === "POST" ? "DRAFT" : "POSTED";
       if (rows.some(row => row.status !== expected)) throw new Error("INVALID_STATE");
       const debit = rows.reduce((sum, row) => sum + (cents(String(row.debit)) ?? -1n), 0n);
@@ -120,7 +122,7 @@ export async function PATCH(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     return NextResponse.json({
-      error: message === "NOT_FOUND" ? "Journal not found." : message === "UNBALANCED" ? "Journal is not balanced." : "Invalid journal transition.",
-    }, { status: message === "NOT_FOUND" ? 404 : 409 });
+      error: message === "NOT_FOUND" ? "Journal not found." : message === "UNBALANCED" ? "Journal is not balanced." : message === "SELF_APPROVAL" ? "The journal creator cannot post their own journal." : message === "SELF_REVERSAL" ? "The journal poster cannot reverse their own journal." : "Invalid journal transition.",
+    }, { status: message === "NOT_FOUND" ? 404 : message === "SELF_APPROVAL" || message === "SELF_REVERSAL" ? 403 : 409 });
   }
 }
