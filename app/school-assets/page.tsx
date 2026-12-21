@@ -189,7 +189,9 @@ export default function SchoolAssetsPage() {
             </p>
           </div>
 
-          <button
+          <div className="flex flex-wrap gap-3">
+            <a href="/school-assets/movements" className="rounded-lg border border-blue-700 px-5 py-3 text-sm font-semibold text-blue-700 hover:bg-blue-50">Asset Transfers & History</a>
+            <button
             onClick={() => {
               setError("");
               setMessage("");
@@ -198,7 +200,8 @@ export default function SchoolAssetsPage() {
             className="rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"
           >
             {showForm ? "Close Form" : "+ Register New Asset"}
-          </button>
+            </button>
+          </div>
         </header>
 
         {error && (
