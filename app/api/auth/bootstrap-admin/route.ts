@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(719204221)`;
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(719204221)`;
       const count = await tx.user.count();
       if (count !== 0) throw new Error("BOOTSTRAP_CLOSED");
       return tx.user.create({
