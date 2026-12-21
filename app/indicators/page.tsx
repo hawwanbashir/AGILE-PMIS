@@ -10,6 +10,15 @@ export default function IndicatorsPage(){
  const [target,setTarget]=useState({indicatorId:"",lgaId:"",fiscalYear:String(new Date().getFullYear()),targetValue:""});
  async function load(){try{const responses=await Promise.all([fetch("/api/indicators"),fetch("/api/indicator-observations"),fetch("/api/indicator-targets"),fetch("/api/lgas")]);const data=await Promise.all(responses.map(r=>r.json()));if(responses.some(r=>!r.ok))throw new Error(data.find((x,i)=>!responses[i].ok)?.error||"Unable to load M&E data.");setIndicators(data[0].indicators||[]);setObservations(data[1].observations||[]);setTargets(data[2].targets||[]);setLgas(Array.isArray(data[3])?data[3]:data[3].lgas||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load M&E data.");}}
  useEffect(()=>{void load();},[]);
+ const reportRows=targets.map(t=>{
+  const indicatorId=String(t.indicatorId||"");
+  const year=Number(t.fiscalYear);
+  const lgaId=t.lgaId==null?"":String(t.lgaId);
+  const verified=observations.filter(o=>String(o.indicatorId||"")===indicatorId&&String(o.verificationStatus||"")==="VERIFIED"&&new Date(String(o.observationDate)).getFullYear()===year&&(lgaId===""||String(o.lgaId||"")===lgaId));
+  const actual=verified.reduce((sum,o)=>sum+Number(o.reportedValue||0),0);
+  const targetValue=Number(t.targetValue||0);
+  return {id:String(t.id),indicator:String(t.indicatorCode||"")+" — "+String(t.indicatorName||""),year,lga:String(t.lgaName||"State-wide"),target:targetValue,actual,variance:actual-targetValue,achievement:targetValue>0?actual/targetValue*100:0,count:verified.length};
+ });
  async function send(path:string,method:string,data:unknown){setBusy(true);setError("");setMessage("");try{const r=await fetch(path,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}),d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed.");setMessage("Saved successfully.");await load();return true;}catch(e){setError(e instanceof Error?e.message:"Request failed.");return false;}finally{setBusy(false);}}
  const input="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
  return <main className="mx-auto max-w-7xl space-y-7 px-4 py-8"><div><p className="text-sm font-semibold uppercase tracking-wide text-blue-700">AGILEMIS / Results</p><h1 className="mt-1 text-3xl font-bold">Monitoring & Evaluation</h1><p className="mt-2 text-slate-600">Programme indicators, annual targets, LGA-level results and evidence verification.</p></div>
