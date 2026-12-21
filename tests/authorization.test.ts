@@ -160,3 +160,22 @@ test("procurement requisitions require independent approval and rejection", () =
   assert.equal(canReviewProcurementRequisition("", "reviewer-2"), false);
   assert.equal(canReviewProcurementRequisition("requester-1", ""), false);
 });
+
+
+import { validateSupplierInput } from "../lib/supplier-validation";
+
+test("supplier registration validates required fields, lengths and optional email", () => {
+  assert.deepEqual(validateSupplierInput({ supplierCode: "SUP-01", name: "Supplier One" }), {
+    ok: true,
+    value: {
+      supplierCode: "SUP-01", name: "Supplier One", registrationNumber: null,
+      email: null, phone: null, address: null, category: null,
+    },
+  });
+  assert.equal(validateSupplierInput(null).ok, false);
+  assert.equal(validateSupplierInput({ supplierCode: "", name: "Supplier" }).ok, false);
+  assert.equal(validateSupplierInput({ supplierCode: "SUP-01", name: "Supplier", email: "not-an-email" }).ok, false);
+  assert.equal(validateSupplierInput({ supplierCode: "S".repeat(61), name: "Supplier" }).ok, false);
+  assert.equal(validateSupplierInput({ supplierCode: "SUP-01", name: "Supplier", phone: 123 }).ok, false);
+  assert.equal(validateSupplierInput({ supplierCode: "SUP-01", name: "Supplier", email: "procurement@example.org" }).ok, true);
+});
