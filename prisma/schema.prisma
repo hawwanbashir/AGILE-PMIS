@@ -32,6 +32,8 @@ model User {
   ledgerEntriesCreated FinanceLedgerEntry[] @relation("LedgerEntryCreator")
   ledgerEntriesPosted FinanceLedgerEntry[] @relation("LedgerEntryPoster")
   infrastructureProgressUpdates InfrastructureProgressUpdate[]
+  infrastructureInspectionsPerformed InfrastructureInspection[] @relation("InfrastructureInspectionInspector")
+  infrastructureInspectionsReviewed InfrastructureInspection[] @relation("InfrastructureInspectionReviewer")
 }
 
 model Lga {
@@ -84,6 +86,7 @@ model Project {
   updatedAt          DateTime          @updatedAt
   visits             MonitoringVisit[]
   infrastructureUpdates InfrastructureProgressUpdate[]
+  infrastructureInspections InfrastructureInspection[]
   lga                Lga               @relation(fields: [lgaId], references: [id])
   school             School?           @relation(fields: [schoolId], references: [id])
 
@@ -468,3 +471,37 @@ model InfrastructureProgressUpdate {
   @@index([projectId, reportDate])
   @@index([submittedById, createdAt])
 }
+
+enum InfrastructureInspectionStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+}
+
+model InfrastructureInspection {
+  id                 String   @id @default(cuid())
+  projectId          String
+  inspectionDate     DateTime
+  progressPercent    Int
+  qualityRating      String
+  safetyCompliant    Boolean
+  materialsQuality   String?
+  workmanship        String?
+  defects            String?
+  correctiveActions  String?
+  reviewNote         String?
+  status             InfrastructureInspectionStatus @default(SUBMITTED)
+  inspectorId        String
+  reviewerId         String?
+  reviewedAt         DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  project            Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inspector          User @relation("InfrastructureInspectionInspector", fields: [inspectorId], references: [id], onDelete: Restrict)
+  reviewer           User? @relation("InfrastructureInspectionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, inspectionDate])
+  @@index([status, inspectionDate])
+  @@index([inspectorId, createdAt])
+}
+
