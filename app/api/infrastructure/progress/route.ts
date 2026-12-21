@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     const workCompleted = typeof body.workCompleted === "string" ? body.workCompleted.trim() : "";
     const progressPercent = body.progressPercent;
     if (!projectId || !workCompleted || workCompleted.length > 10000 ||
-        !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100) {
+        typeof progressPercent !== "number" || !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100) {
       return NextResponse.json({ error: "Project, completed work and a progress percentage between 0 and 100 are required." }, { status: 400 });
     }
     const reportDate = body.reportDate ? new Date(String(body.reportDate)) : new Date();
