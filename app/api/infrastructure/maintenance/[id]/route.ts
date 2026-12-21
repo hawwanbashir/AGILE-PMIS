@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: Context) {
       const existing = locked[0];
       if (!existing) return { error: "NOT_FOUND" as const };
       if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return { error: "FORBIDDEN" as const };
-      if ([MaintenanceStatus.COMPLETED, MaintenanceStatus.REJECTED, MaintenanceStatus.CANCELLED].includes(existing.status)) return { error: "FINAL_STATE" as const };
+      if (existing.status === MaintenanceStatus.COMPLETED || existing.status === MaintenanceStatus.REJECTED || existing.status === MaintenanceStatus.CANCELLED) return { error: "FINAL_STATE" as const };
       const data: Prisma.InfrastructureMaintenanceRequestUpdateInput = {};
       if (body.status !== undefined) {
         if (!Object.values(MaintenanceStatus).includes(body.status as MaintenanceStatus)) return { error: "INVALID_STATUS" as const };
