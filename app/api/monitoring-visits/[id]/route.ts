@@ -3,6 +3,7 @@ import { VisitStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
+import { isIndependentReviewer } from "@/lib/authorization";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -39,8 +40,8 @@ export async function PATCH(request: Request, context: Context) {
     const result = await prisma.$transaction(async (tx) => {
       // Serialize review transitions so concurrent reviewers cannot both
       // act on the same previously-submitted state.
-      const locked = await tx.$queryRaw<Array<{ id: string; lgaId: string; status: VisitStatus }>>`
-        SELECT "id", "lgaId", "status"
+      const locked = await tx.$queryRaw<Array<{ id: string; lgaId: string; status: VisitStatus; officerId: string }>>`
+        SELECT "id", "lgaId", "status", "officerId"
         FROM "MonitoringVisit"
         WHERE "id" = ${id}
         FOR UPDATE
@@ -48,6 +49,7 @@ export async function PATCH(request: Request, context: Context) {
       const existing = locked[0];
       if (!existing) return { error: "NOT_FOUND" as const };
       if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return { error: "FORBIDDEN" as const };
+      if (!isIndependentReviewer(existing.officerId, access.user.id)) return { error: "SELF_REVIEW" as const };
       if (existing.status !== VisitStatus.SUBMITTED) return { error: "INVALID_STATE" as const };
 
       const updated = await tx.monitoringVisit.update({
@@ -74,6 +76,7 @@ export async function PATCH(request: Request, context: Context) {
     if ("error" in result) {
       if (result.error === "NOT_FOUND") return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404 });
       if (result.error === "FORBIDDEN") return NextResponse.json({ error: "You cannot review this visit." }, { status: 403 });
+      if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The officer who submitted a monitoring visit cannot review their own submission." }, { status: 403 });
       return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409 });
     }
     return NextResponse.json({ visit: result.visit });
