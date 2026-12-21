@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "AGILEMIS",
+    "slug": "agilemis-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "agilemis",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.agilemis.zamfara"
+    },
+    "android": {
+      "package": "org.agilemis.zamfara",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
