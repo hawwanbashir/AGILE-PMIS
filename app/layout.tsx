@@ -21,6 +21,7 @@ const navigation = [
   { href: "/school-assets", label: "Assets" },
   { href: "/school-classes", label: "Classes" },
   { href: "/academic-years", label: "Academic years" },
+  { href: "/users", label: "Users" },
 ];
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
