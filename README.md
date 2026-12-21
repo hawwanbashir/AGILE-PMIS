@@ -77,7 +77,8 @@ Before real programme or beneficiary data is entered, complete and record:
 4. End-to-end user acceptance tests for programme, finance, procurement, asset, M&E and safeguarding workflows.
 5. Privacy and safeguarding review, retention rules, incident response and audit-log review.
 6. Accessibility, performance, browser/device and export/report validation.
-7. Mobile app implementation and secure offline synchronization, if mobile field use is required.
+7. Android/iOS development-build testing on real devices, mobile field-user acceptance and operational device-session procedures. Secure offline synchronization is optional and must not be enabled until a minimal-data encryption, conflict, retention and purge design is approved.
+8. Complete the [staging acceptance checklist](docs/staging-acceptance-checklist.md) and obtain documented programme, finance, safeguarding and operational sign-off.
 8. Operational sign-off, monitoring, support ownership and an approved production release plan.
 
 ## Important
