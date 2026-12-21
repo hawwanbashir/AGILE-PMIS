@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       error: message === "ACCOUNT_NOT_FOUND" ? "Active bank account not found." :
         message === "PERIOD_EXISTS" ? "A reconciliation already exists for this account and period." :
         "Unable to create reconciliation.",
-    }, { status: message === "ACCOUNT_NOT_FOUND" ? 404 : message === "PERIOD_EXISTS" ? 409 : 400 });
+    }, { status: message === "ACCOUNT_NOT_FOUND" ? 404 : message === "PERIOD_EXISTS" ? 409 : 500 });
   }
 }
 
