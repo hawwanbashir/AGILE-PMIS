@@ -25,7 +25,7 @@ A module being present in the repository does not by itself mean that it has com
 - Prisma 6 and PostgreSQL (Neon)
 - GitHub Actions for staging verification
 - Netlify deployment configuration
-- **Mobile field client:** Expo / React Native sign-in, secure device token storage, and online school monitoring visits; see [mobile/README.md](mobile/README.md). Offline caching and native store-ready builds remain release-readiness items.
+- **Mobile field client:** Expo / React Native sign-in, secure device token storage, school monitoring visits and role-scoped asset inspections; see [mobile/README.md](mobile/README.md). Offline caching and native store-ready builds remain release-readiness items.
 
 ## Local development
 
