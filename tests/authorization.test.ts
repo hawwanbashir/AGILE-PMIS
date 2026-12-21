@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { UserRole } from "@prisma/client";
-import { hasPermission } from "../lib/authorization";
+import { hasPermission, isIndependentReviewer } from "../lib/authorization";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -65,4 +65,9 @@ test("beneficiary verification enforces separation of duties", () => {
   assert.deepEqual(beneficiaryVerificationEligibility({
     registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "PENDING",
   }), { allowed: true });
+});
+
+test("record reviewers must be independent from submitters", () => {
+  assert.equal(isIndependentReviewer("officer-1", "officer-1"), false);
+  assert.equal(isIndependentReviewer("officer-1", "officer-2"), true);
 });
