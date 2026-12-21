@@ -41,6 +41,8 @@ model User {
   assetDisposalRequestsCreated SchoolAssetDisposalRequest[] @relation("AssetDisposalRequester")
   assetDisposalRequestsReviewed SchoolAssetDisposalRequest[] @relation("AssetDisposalReviewer")
   assetConditionInspections SchoolAssetConditionInspection[]
+  stocktakesCreated SchoolAssetStocktake[] @relation("StocktakeCreator")
+  stocktakesReviewed SchoolAssetStocktake[] @relation("StocktakeReviewer")
 }
 
 model Lga {
@@ -50,6 +52,7 @@ model Lga {
   createdAt DateTime  @default(now())
   projects  Project[]
   schools   School[]
+  assetStocktakes SchoolAssetStocktake[]
   users     User[]
   budgetAllocations BudgetAllocation[]
 }
@@ -286,6 +289,7 @@ model SchoolAsset {
   movements SchoolAssetMovement[]
   disposalRequests SchoolAssetDisposalRequest[]
   conditionInspections SchoolAssetConditionInspection[]
+  stocktakeLines SchoolAssetStocktakeLine[]
 
   @@index([schoolId])
   @@index([category])
@@ -687,4 +691,56 @@ model SchoolAssetConditionInspection {
   @@index([assetId, inspectionDate])
   @@index([condition, functional])
   @@index([inspectedById, inspectionDate])
+}
+
+
+enum AssetStocktakeStatus {
+  DRAFT
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model SchoolAssetStocktake {
+  id           String @id @default(cuid())
+  reference    String @unique
+  title        String
+  lgaId        String
+  status       AssetStocktakeStatus @default(DRAFT)
+  notes        String?
+  createdById  String
+  reviewedById String?
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  lga          Lga @relation(fields: [lgaId], references: [id], onDelete: Restrict)
+  createdBy    User @relation("StocktakeCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  reviewedBy   User? @relation("StocktakeReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+  lines        SchoolAssetStocktakeLine[]
+
+  @@index([lgaId, status, createdAt])
+  @@index([createdById, createdAt])
+}
+
+model SchoolAssetStocktakeLine {
+  id               String @id @default(cuid())
+  stocktakeId      String
+  assetId          String
+  expectedQuantity Int
+  countedQuantity  Int?
+  variance         Int?
+  conditionNote    String?
+  evidenceReference String?
+  countedById      String?
+  countedAt        DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  stocktake        SchoolAssetStocktake @relation(fields: [stocktakeId], references: [id], onDelete: Cascade)
+  asset            SchoolAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  @@unique([stocktakeId, assetId])
+  @@index([assetId])
+  @@index([stocktakeId, countedQuantity])
 }
