@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
-import { schoolLgaFilter } from "@/lib/lga-authorization";
+import { isStateWideRole, schoolLgaFilter } from "@/lib/lga-authorization";
 
 export async function GET() {
   const access = await authorizeApi("school_assets.read");
@@ -46,7 +46,9 @@ export async function GET() {
 
     return NextResponse.json({
       generatedAt: new Date().toISOString(),
-      scope: access.user.lgaId ? "ASSIGNED_LGA" : "STATE_WIDE",
+      scope: isStateWideRole(access.user.role) ? "STATE_WIDE" : "ASSIGNED_LGA",
+      recordsReturned: assets.length,
+      isTruncated: assets.length === 5000,
       summary: {
         assetRecords: assets.length, totalQuantity, totalAcquisitionValue: Number(totalValue.toFixed(2)),
         valuedRecords, unvaluedRecords,
