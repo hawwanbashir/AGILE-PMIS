@@ -42,7 +42,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "school_population.read", "school_population.manage",
     "school_assets.read", "school_assets.manage", "academic_years.manage",
     "projects.read", "projects.manage", "workplans.read", "workplans.manage", "monitoring.read", "monitoring.review",
-    "finance.read", "finance.manage", "procurement.read", "safeguarding.read",
+    "finance.read", "finance.manage", "procurement.read", "procurement.manage", "safeguarding.read",
     "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify", "users.read", "users.manage", "audit.read", "reports.read",
   ],
   PROJECT_MANAGER: [
