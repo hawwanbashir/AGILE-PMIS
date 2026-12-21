@@ -7,7 +7,7 @@ import {parseObservationDate} from "@/lib/indicator-validation";
 const s=(v:unknown,n=1000)=>typeof v==="string"?v.trim().slice(0,n):"";
 const nonNegativeValue=(v:unknown):number|null=>{
  if(typeof v==="number") return Number.isFinite(v)&&v>=0?v:null;
- if(typeof v!=="string"||! /^(?:0|[1-9]\\d*)(?:\\.\\d+)?$/.test(v.trim())) return null;
+ if(typeof v!=="string"||! /^(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v.trim())) return null;
  const n=Number(v); return Number.isFinite(n)&&n>=0?n:null;
 };
 export async function GET(req:Request){const a=await authorizeApi("indicators.read");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});try{const u=new URL(req.url),indicatorId=u.searchParams.get("indicatorId"),lga=u.searchParams.get("lgaId");if(lga&&!canAccessLga(a.user.role,a.user.lgaId,lga))return NextResponse.json({error:"LGA access denied."},{status:403});const scope=lga||(!isStateWideRole(a.user.role)?a.user.lgaId||"__NONE__":null);const rows=await prisma.$queryRaw<Array<Record<string,unknown>>>`SELECT o.*,i."indicatorCode",i."name" AS "indicatorName",l."name" AS "lgaName" FROM "IndicatorObservation" o JOIN "ProgramIndicator" i ON i."id"=o."indicatorId" JOIN "Lga" l ON l."id"=o."lgaId" WHERE (${scope}::text IS NULL OR o."lgaId"=${scope}) AND (${indicatorId}::text IS NULL OR o."indicatorId"=${indicatorId}) ORDER BY o."observationDate" DESC LIMIT 1000`;return NextResponse.json({observations:rows});}catch(e){console.error(e);return NextResponse.json({error:"Unable to retrieve observations."},{status:500});}}
