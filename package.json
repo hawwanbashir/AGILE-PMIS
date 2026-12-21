@@ -10,7 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/authorization.test.ts"
+    "test": "tsx --test tests/authorization.test.ts tests/api-route-security.test.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
