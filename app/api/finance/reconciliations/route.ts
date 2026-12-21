@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
+import { canViewFullBankAccountNumber, maskBankAccountNumber } from "@/lib/bank-account-visibility";
+import { parseStrictDate } from "@/lib/date-validation";
 
 const s = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
 const money = (value: unknown): number | null => {
@@ -26,7 +28,15 @@ export async function GET(req: Request) {
       orderBy: { statementEnd: "desc" },
       take: 500,
     });
-    return NextResponse.json({ reconciliations: rows }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ reconciliations: rows.map(row => ({
+      ...row,
+      bankAccount: {
+        ...row.bankAccount,
+        accountNumber: canViewFullBankAccountNumber(access.user.role)
+          ? row.bankAccount.accountNumber
+          : maskBankAccountNumber(row.bankAccount.accountNumber),
+      },
+    })) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Bank reconciliation GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve reconciliations." }, { status: 500 });
@@ -39,11 +49,11 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const bankAccountId = s(body.bankAccountId, 80);
-    const start = new Date(String(body.statementStart || ""));
-    const end = new Date(String(body.statementEnd || ""));
+    const start = parseStrictDate(body.statementStart);
+    const end = parseStrictDate(body.statementEnd);
     const statement = money(body.statementClosingBalance);
     const book = money(body.bookClosingBalance);
-    if (!bankAccountId || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) ||
+    if (!bankAccountId || !start || !end ||
         end < start || statement === null || book === null) {
       return NextResponse.json({ error: "Select a bank account, valid statement dates and closing balances with no more than two decimal places." }, { status: 400 });
     }
