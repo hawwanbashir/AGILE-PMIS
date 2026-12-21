@@ -35,6 +35,8 @@ model User {
   infrastructureInspectionsPerformed InfrastructureInspection[] @relation("InfrastructureInspectionInspector")
   infrastructureInspectionsReviewed InfrastructureInspection[] @relation("InfrastructureInspectionReviewer")
   facilityAssessments SchoolFacilityAssessment[]
+  maintenanceRequestsCreated InfrastructureMaintenanceRequest[] @relation("MaintenanceRequester")
+  maintenanceRequestsAssigned InfrastructureMaintenanceRequest[] @relation("MaintenanceAssignee")
 }
 
 model Lga {
@@ -65,6 +67,7 @@ model School {
   classes SchoolClass[]
   assets SchoolAsset[]
   facilityAssessments SchoolFacilityAssessment[]
+  maintenanceRequests InfrastructureMaintenanceRequest[]
   lga        Lga               @relation(fields: [lgaId], references: [id])
 
   @@index([lgaId])
@@ -89,6 +92,7 @@ model Project {
   visits             MonitoringVisit[]
   infrastructureUpdates InfrastructureProgressUpdate[]
   infrastructureInspections InfrastructureInspection[]
+  maintenanceRequests InfrastructureMaintenanceRequest[]
   lga                Lga               @relation(fields: [lgaId], references: [id])
   school             School?           @relation(fields: [schoolId], references: [id])
 
@@ -272,6 +276,7 @@ model SchoolAsset {
   updatedAt       DateTime @updatedAt
 
   school          School   @relation(fields: [schoolId], references: [id])
+  maintenanceRequests InfrastructureMaintenanceRequest[]
 
   @@index([schoolId])
   @@index([category])
@@ -536,4 +541,38 @@ model SchoolFacilityAssessment {
 
   @@index([schoolId, assessedAt])
   @@index([conditionRating, functional])
+}
+
+
+enum MaintenancePriority { LOW MEDIUM HIGH URGENT }
+enum MaintenanceStatus { OPEN TRIAGED APPROVED IN_PROGRESS COMPLETED REJECTED CANCELLED }
+
+model InfrastructureMaintenanceRequest {
+  id String @id @default(cuid())
+  requestCode String @unique
+  schoolId String
+  assetId String?
+  projectId String?
+  issueCategory String
+  description String
+  priority MaintenancePriority @default(MEDIUM)
+  status MaintenanceStatus @default(OPEN)
+  requestedById String
+  assignedToId String?
+  estimatedCost Decimal? @db.Decimal(18, 2)
+  actualCost Decimal? @db.Decimal(18, 2)
+  scheduledDate DateTime?
+  resolvedAt DateTime?
+  resolutionNotes String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  school School @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  asset SchoolAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  requestedBy User @relation("MaintenanceRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("MaintenanceAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  @@index([schoolId, status])
+  @@index([priority, status])
+  @@index([assetId])
+  @@index([projectId])
 }
