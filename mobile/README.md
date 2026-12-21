@@ -9,6 +9,8 @@ The first online mobile client is implemented as an Expo / React Native TypeScri
 - Authenticated profile validation through `GET /api/mobile/auth/me`.
 - Sign-out and server-side token revocation through `POST /api/mobile/auth/logout`.
 - Current role and LGA assignment displayed from the server.
+- LGA- and school-scoped monitoring visit submission with findings and recommendations.
+- Recent monitoring visit register, subject to the user's `monitoring.read` permission.
 - Online-only operation; no beneficiary or safeguarding data is cached locally.
 
 The mobile token is revocable, expires after 30 days and is checked against the current active user and permissions on each API request. The API limits each user to five active device tokens.
@@ -44,7 +46,7 @@ Use a development build for device testing. Expo SDK 59 is currently in beta; th
 ## Remaining mobile milestones
 
 1. Build and verify Android and iOS development builds on real devices.
-2. Add role-specific field workflows (starting with monitoring visits) and API contract tests.
+2. Add additional role-specific field workflows and API contract tests.
 3. Design a minimal offline queue only for approved low-risk records, with encryption, idempotency, conflict handling, retention and purge.
 4. Add device-session management and operational lost-device procedures.
 5. Complete accessibility, device compatibility, performance and user acceptance testing.
