@@ -7,6 +7,7 @@ import { isValidFiscalYearFilter, parseObservationDate } from "../lib/indicator-
 import { canTransitionSafeguardingCase } from "../lib/safeguarding-validation";
 import { parseStrictDate } from "../lib/date-validation";
 import { parseMoneyCents, formatMoneyCents } from "../lib/money-validation";
+import { canViewFullBankAccountNumber, maskBankAccountNumber } from "../lib/bank-account-visibility";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -140,4 +141,14 @@ test("financial amounts use exact cents and reject malformed precision", () => {
   assert.equal(parseMoneyCents("1000000000000.00"), null);
   assert.equal(parseMoneyCents(null), null);
   assert.equal(formatMoneyCents(123456n), "1234.56");
+});
+
+test("bank account identifiers are masked outside the operational finance team", () => {
+  assert.equal(maskBankAccountNumber("0123456789"), "******6789");
+  assert.equal(maskBankAccountNumber("1234"), "****");
+  assert.equal(maskBankAccountNumber(""), "");
+  assert.equal(canViewFullBankAccountNumber(UserRole.FINANCE_OFFICER), true);
+  assert.equal(canViewFullBankAccountNumber(UserRole.STATE_COORDINATOR), true);
+  assert.equal(canViewFullBankAccountNumber(UserRole.AUDITOR), false);
+  assert.equal(canViewFullBankAccountNumber(UserRole.EXECUTIVE_VIEWER), false);
 });
