@@ -216,7 +216,9 @@ export default function App() {
       // The server token may already be expired or the device may be offline.
     } finally {
       await SecureStore.deleteItemAsync(TOKEN_KEY);
-      setToken(null); setUser(null); setBusy(false); setSelectedLgaId(""); setSelectedSchoolId("");
+      setToken(null); setUser(null); setBusy(false); setSelectedLgaId(""); setSelectedSchoolId(""); setSelectedAssetId("");
+      setFindings(""); setRecommendations(""); setInspectionFindings(""); setInspectionAction(""); setNextInspectionDate("");
+      setInspectionCondition("GOOD"); setInspectionFunctional(true); setVisitDate(localDateInput()); setInspectionDate(localDateInput());
       setNotice("The token was removed from this device. If offline, server-side expiry still applies.");
     }
   }
