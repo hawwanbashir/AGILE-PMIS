@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
-import { canAccessLga, schoolLgaFilter } from "@/lib/lga-authorization";
+import { canAccessLga, isStateWideRole } from "@/lib/lga-authorization";
 
 const clean = (v: unknown, max = 500) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
     const stocktakes = await prisma.schoolAssetStocktake.findMany({
       where: {
         ...(id ? { id } : {}),
-        lga: { id: schoolLgaFilter(access.user).lgaId ?? undefined },
+        ...(isStateWideRole(access.user.role) ? {} : { lgaId: access.user.lgaId ?? "__NO_ASSIGNED_LGA__" }),
       },
       include: {
         lga: { select: { id: true, name: true } },
@@ -89,6 +89,7 @@ export async function PATCH(request: NextRequest) {
         if (remaining) return { error: remaining + " asset lines still need a physical count.", status: 409 as const };
         await tx.schoolAssetStocktake.update({ where: { id: stocktakeId }, data: { status: "SUBMITTED", submittedAt: new Date() } });
       } else if (action === "APPROVE" || action === "REJECT") {
+        if (access.user.role !== "SUPER_ADMIN" && access.user.role !== "STATE_COORDINATOR") return { error: "Only a state-level authorized reviewer can approve or reject a stocktake.", status: 403 as const };
         if (stocktake.status !== "SUBMITTED") return { error: "Only a submitted stocktake can be reviewed.", status: 409 as const };
         if (stocktake.createdById === access.user.id) return { error: "The stocktake creator cannot review their own stocktake.", status: 403 as const };
         await tx.schoolAssetStocktake.update({ where: { id: stocktakeId }, data: { status: action === "APPROVE" ? "APPROVED" : "REJECTED", reviewedById: access.user.id, reviewedAt: new Date(), reviewNote: clean(body.reviewNote, 2000) || null } });
