@@ -28,7 +28,9 @@ export async function POST(request: Request) {
   const access = await authorizeApi("finance.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
     const requestCode = typeof body.requestCode === "string" ? body.requestCode.trim() : "";
     const allocationId = typeof body.allocationId === "string" ? body.allocationId : "";
     const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -46,6 +48,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ request: created }, { status: 201 });
   } catch (error: unknown) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Request code already exists." }, { status: 409 });
     console.error("Expenditure POST error:", error);
     return NextResponse.json({ error: "Unable to create expenditure request." }, { status: 500 });
@@ -63,7 +66,9 @@ export async function PATCH(request: Request) {
   const money = formatMoneyCents;
 
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A JSON object is required." }, { status: 400 });
     const id = typeof body.id === "string" ? body.id.trim() : "";
     const status = body.status as ExpenditureStatus;
     const reviewComment = typeof body.reviewComment === "string" ? body.reviewComment.trim().slice(0, 2000) : "";
