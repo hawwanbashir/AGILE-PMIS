@@ -45,3 +45,12 @@ test("every protected API handler enforces route-level authorization", () => {
     "Every protected HTTP method must call authorizeApi(). Add a route to the explicit exception set only when it has a deliberate, independently verified public/custom-auth design.",
   );
 });
+
+test("mobile session management is owner-scoped and never returns token hashes", () => {
+  const source = readFileSync(join(apiRoot, "mobile", "auth", "sessions", "route.ts"), "utf8");
+  assert.match(source, /authorizeApi\("dashboard\.read"\)/);
+  assert.match(source, /where:\s*\{\s*userId:\s*access\.user\.id/);
+  assert.match(source, /where:\s*\{\s*id:\s*session\.id,\s*userId:\s*access\.user\.id/);
+  assert.match(source, /\(\{\s*tokenHash,\s*\.\.\.session\s*\}\)/);
+  assert.match(source, /revokedAt:\s*null/);
+});
