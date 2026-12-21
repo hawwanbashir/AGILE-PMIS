@@ -62,7 +62,7 @@ export async function PATCH(request: Request, context: Context) {
       return NextResponse.json({ error: "Contract amount cannot exceed the approved project budget." }, { status: 400 });
     }
 
-    const parsedDates: Record<string, Date | null> = {};
+    const parsedDates: Partial<Record<"startDate" | "expectedCompletion" | "actualCompletion", Date | null>> = {};
     for (const field of ["startDate", "expectedCompletion", "actualCompletion"] as const) {
       if (body[field] !== undefined) {
         const date = body[field] ? new Date(String(body[field])) : null;
@@ -76,9 +76,6 @@ export async function PATCH(request: Request, context: Context) {
     const actualCompletion = parsedDates.actualCompletion === undefined ? existing.actualCompletion : parsedDates.actualCompletion;
     if (startDate && expectedCompletion && expectedCompletion < startDate) return NextResponse.json({ error: "Expected completion cannot precede the start date." }, { status: 400 });
     if (startDate && actualCompletion && actualCompletion < startDate) return NextResponse.json({ error: "Actual completion cannot precede the start date." }, { status: 400 });
-    if (expectedCompletion && actualCompletion && actualCompletion < expectedCompletion) {
-      return NextResponse.json({ error: "Actual completion cannot precede the expected completion date." }, { status: 400 });
-    }
     if (body.schoolId !== undefined) {
       const schoolId = typeof body.schoolId === "string" && body.schoolId.trim() ? body.schoolId.trim() : null;
       if (schoolId) {
