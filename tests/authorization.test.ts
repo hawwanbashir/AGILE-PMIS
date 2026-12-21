@@ -6,6 +6,7 @@ import { parseMobileBearerToken } from "../lib/mobile-bearer-token";
 import { isValidFiscalYearFilter, parseObservationDate } from "../lib/indicator-validation";
 import { canTransitionSafeguardingCase } from "../lib/safeguarding-validation";
 import { parseStrictDate } from "../lib/date-validation";
+import { parseMoneyCents, formatMoneyCents } from "../lib/money-validation";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -125,4 +126,18 @@ test("operational dates reject impossible calendar dates and timezone-less times
   assert.equal(parseStrictDate("2026-12-21T12:30:00"), null);
   assert.equal(parseStrictDate("not-a-date"), null);
   assert.equal(parseStrictDate(null), null);
+});
+
+test("financial amounts use exact cents and reject malformed precision", () => {
+  assert.equal(parseMoneyCents("125.50"), 12550n);
+  assert.equal(parseMoneyCents("125"), 12500n);
+  assert.equal(parseMoneyCents(0.01), 1n);
+  assert.equal(parseMoneyCents("0.00"), 0n);
+  assert.equal(parseMoneyCents("12.345"), null);
+  assert.equal(parseMoneyCents("1,000.00"), null);
+  assert.equal(parseMoneyCents("-1.00"), null);
+  assert.equal(parseMoneyCents("01.00"), null);
+  assert.equal(parseMoneyCents("1000000000000.00"), null);
+  assert.equal(parseMoneyCents(null), null);
+  assert.equal(formatMoneyCents(123456n), "1234.56");
 });
