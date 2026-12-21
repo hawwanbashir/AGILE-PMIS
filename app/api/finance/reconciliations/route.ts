@@ -6,21 +6,6 @@ import { parseStrictDate } from "@/lib/date-validation";
 import { parseMoneyCents, formatMoneyCents } from "@/lib/money-validation";
 
 const s = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
-const money = parseMoneyCents;port { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { authorizeApi } from "@/lib/api-authorization";
-import { canViewFullBankAccountNumber, maskBankAccountNumber } from "@/lib/bank-account-visibility";
-import { parseStrictDate } from "@/lib/date-validation";
-import { parseMoneyCents, formatMoneyCents } from "@/lib/money-validation";
-
-const s = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
-const money = (value: unknown): number | null => {
-  if (typeof value !== "string" && typeof value !== "number") return null;
-  const raw = String(value).trim();
-  if (!/^-?(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) return null;
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) ? parsed : null;
-};
 
 export async function GET(req: Request) {
   const access = await authorizeApi("finance.read");
@@ -57,21 +42,20 @@ export async function POST(req: Request) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body: unknown = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    }
     const input = body as Record<string, unknown>;
     const bankAccountId = s(input.bankAccountId, 80);
     const start = parseStrictDate(input.statementStart);
     const end = parseStrictDate(input.statementEnd);
-    const statement = money(input.statementClosingBalance);
-    const book = money(input.bookClosingBalance);
-    if (!bankAccountId || !start || !end ||
-        end < start || statement === null || book === null) {
-      return NextResponse.json({ error: "Select a bank account, valid statement dates and closing balances with no more than two decimal places." }, { status: 400 });
+    const statement = parseMoneyCents(input.statementClosingBalance);
+    const book = parseMoneyCents(input.bookClosingBalance);
+    if (!bankAccountId || !start || !end || end < start || statement === null || book === null) {
+      return NextResponse.json({ error: "Select a bank account, valid statement dates and non-negative closing balances with no more than two decimal places." }, { status: 400 });
     }
 
     const row = await prisma.$transaction(async tx => {
-      // Serialize reconciliation creation per bank account so concurrent requests
-      // cannot both pass the duplicate-period check.
       const account = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "FinanceBankAccount"
         WHERE "id" = ${bankAccountId} AND "active" = TRUE
@@ -87,8 +71,10 @@ export async function POST(req: Request) {
       const created = await tx.bankReconciliation.create({
         data: {
           bankAccountId, statementStart: start, statementEnd: end,
-          statementClosingBalance: statement, bookClosingBalance: book,
-          difference, preparedById: access.user.id, status: "DRAFT",
+          statementClosingBalance: formatMoneyCents(statement),
+          bookClosingBalance: formatMoneyCents(book),
+          difference: formatMoneyCents(difference),
+          preparedById: access.user.id, status: "DRAFT",
         },
       });
       await tx.auditLog.create({
@@ -102,6 +88,7 @@ export async function POST(req: Request) {
     });
     return NextResponse.json({ reconciliation: row }, { status: 201 });
   } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     const message = error instanceof Error ? error.message : "";
     return NextResponse.json({
       error: message === "ACCOUNT_NOT_FOUND" ? "Active bank account not found." :
@@ -116,7 +103,9 @@ export async function PATCH(req: Request) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const body: unknown = await req.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "A valid JSON object is required." }, { status: 400 });
+    }
     const input = body as Record<string, unknown>;
     const id = s(input.id, 80);
     const action = s(input.action, 20).toUpperCase();
@@ -131,8 +120,8 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "A review note is required when disputing a reconciliation." }, { status: 400 });
     }
     const row = await prisma.$transaction(async tx => {
-      const locked = await tx.$queryRaw<Array<{ id: string; preparedById: string; status: string; difference: unknown }>>`
-        SELECT "id", "preparedById", "status"::text AS "status", "difference"
+      const locked = await tx.$queryRaw<Array<{ id: string; preparedById: string; status: string; difference: string }>>`
+        SELECT "id", "preparedById", "status"::text AS "status", "difference"::text AS "difference"
         FROM "BankReconciliation" WHERE "id" = ${id} FOR UPDATE
       `;
       const current = locked[0];
@@ -142,7 +131,9 @@ export async function PATCH(req: Request) {
       if (action === "SUBMIT" && current.preparedById !== access.user.id &&
           !["SUPER_ADMIN", "STATE_COORDINATOR"].includes(access.user.role)) throw new Error("OWNER_ONLY");
       if (["RECONCILE", "DISPUTE"].includes(action) && current.preparedById === access.user.id) throw new Error("SELF_REVIEW");
-      if (action === "RECONCILE" && money(String(current.difference)) !== 0n) throw new Error("DIFFERENCE_REMAINS");
+      const difference = parseMoneyCents(current.difference);
+      if (difference === null) throw new Error("INVALID_DIFFERENCE");
+      if (action === "RECONCILE" && difference !== 0n) throw new Error("DIFFERENCE_REMAINS");
       const status = action === "SUBMIT" ? "IN_REVIEW" : action === "RECONCILE" ? "RECONCILED" : "DISPUTED";
       const updated = await tx.bankReconciliation.update({
         where: { id },
@@ -160,6 +151,7 @@ export async function PATCH(req: Request) {
     });
     return NextResponse.json({ reconciliation: row });
   } catch (error) {
+    if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     const message = error instanceof Error ? error.message : "";
     const status = message === "NOT_FOUND" ? 404 :
       message === "OWNER_ONLY" || message === "SELF_REVIEW" ? 403 :
