@@ -29,6 +29,7 @@ type AssetInspection = { id: string; condition: string; inspectionDate: string; 
 
 const TOKEN_KEY = "agilemis.mobile.access-token";
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+const HAS_SECURE_API_URL = API_BASE_URL.startsWith("https://");
 
 async function readJson<T>(response: Response): Promise<T> {
   const data = (await response.json()) as T & ApiError;
@@ -68,7 +69,7 @@ export default function App() {
   const [submittingVisit, setSubmittingVisit] = useState(false);
 
   const loadProfile = useCallback(async (accessToken: string) => {
-    if (!API_BASE_URL) throw new Error("Set EXPO_PUBLIC_API_URL to your AGILEMIS HTTPS staging URL.");
+    if (!HAS_SECURE_API_URL) throw new Error("Set EXPO_PUBLIC_API_URL to an HTTPS AGILEMIS staging URL.");
     const response = await fetch(`${API_BASE_URL}/api/mobile/auth/me`, {
       headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
     });
@@ -80,8 +81,8 @@ export default function App() {
     let active = true;
     (async () => {
       try {
-        if (!API_BASE_URL) {
-          if (active) setError("Configure EXPO_PUBLIC_API_URL before signing in.");
+        if (!HAS_SECURE_API_URL) {
+          if (active) setError("Configure EXPO_PUBLIC_API_URL with an HTTPS staging URL before signing in.");
           return;
         }
         const stored = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -180,7 +181,7 @@ export default function App() {
   async function signIn() {
     setBusy(true); setError(""); setNotice("");
     try {
-      if (!API_BASE_URL) throw new Error("Set EXPO_PUBLIC_API_URL to your AGILEMIS HTTPS staging URL.");
+      if (!HAS_SECURE_API_URL) throw new Error("Set EXPO_PUBLIC_API_URL to an HTTPS AGILEMIS staging URL.");
       const response = await fetch(`${API_BASE_URL}/api/mobile/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -200,7 +201,7 @@ export default function App() {
   async function signOut() {
     setBusy(true); setError(""); setNotice("");
     try {
-      if (token && API_BASE_URL) {
+      if (token && HAS_SECURE_API_URL) {
         await fetch(`${API_BASE_URL}/api/mobile/auth/logout`, {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
@@ -215,7 +216,7 @@ export default function App() {
     }
   }
 
-  const canSignIn = Boolean(email.trim() && password && deviceLabel.trim() && !busy && API_BASE_URL);
+  const canSignIn = Boolean(email.trim() && password && deviceLabel.trim() && !busy && HAS_SECURE_API_URL);
   const canManageAssets = Boolean(user && ["SUPER_ADMIN", "STATE_COORDINATOR", "LGA_OFFICER"].includes(user.role));
 
   return (
