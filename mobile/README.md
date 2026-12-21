@@ -1,26 +1,52 @@
-# AGILEMIS mobile client — implementation status
+# AGILEMIS Mobile (Expo)
 
-**Status: not yet implemented.** This folder currently contains planning notes only; it is not a working Expo application and no APK/IPA is available.
+The first online mobile client is implemented as an Expo / React Native TypeScript app.
 
-## Intended first release
+## Current mobile scope
 
-The proposed Expo / React Native client will consume authenticated AGILEMIS APIs and initially support low-risk field workflows such as assigned school lookup and monitoring visit drafts. Offline synchronization, GPS and evidence-photo capture should be added only after the API authentication and data-protection design is approved.
+- Staff sign-in through `POST /api/mobile/auth/login`.
+- Bearer token stored using Expo SecureStore (not AsyncStorage or plaintext files).
+- Authenticated profile validation through `GET /api/mobile/auth/me`.
+- Sign-out and server-side token revocation through `POST /api/mobile/auth/logout`.
+- Current role and LGA assignment displayed from the server.
+- Online-only operation; no beneficiary or safeguarding data is cached locally.
 
-## Required prerequisites
+The mobile token is revocable, expires after 30 days and is checked against the current active user and permissions on each API request. The API limits each user to five active device tokens.
 
-1. Define a mobile authentication mechanism. The current web application uses a browser session cookie; the mobile app must not copy, expose or bypass that browser session.
-2. Add scoped mobile API credentials with expiry, revocation, device/session controls and server-side authorization on every request.
-3. Define which records may be cached offline. Exclude safeguarding case details and beneficiary sensitive data unless a formally approved, encrypted, minimal-data workflow is implemented.
-4. Specify encryption at rest, secure key storage, device loss response, retention and automatic purge.
-5. Define conflict resolution, retry/idempotency, audit events and synchronization observability.
-6. Test supported Android/iOS versions, accessibility and poor-connectivity scenarios.
+## Requirements
 
-## Scaffold command (only after prerequisites are approved)
+- Node.js 22.13 or newer
+- Expo SDK 58 (stable)
+- Android Studio / Android SDK for local Android builds
+- Xcode for local iOS builds (or a configured cloud build service)
 
-From this directory, create a TypeScript Expo project in a clean working tree:
+## Configure the API URL
 
-```bash
-npx create-expo-app@latest . --template
+Set the public API origin before starting or building the app:
+
+```powershell
+$env:EXPO_PUBLIC_API_URL="https://YOUR-STAGING-HOST"
 ```
 
-Do not run this command over existing files without reviewing the generated changes. The mobile client must not store passwords, long-lived secrets or sensitive programme records in plaintext local storage.
+Use the HTTPS staging host only. This value is an API address, not a secret. Never put database passwords, AUTH_SECRET, bootstrap tokens or user passwords in Expo public environment variables.
+
+## Install and run
+
+```bash
+npm install
+npx expo install --check
+npm run typecheck
+npx expo start
+```
+
+Use a development build for device testing. Expo SDK 59 is currently in beta; this project is pinned to the stable SDK 58 line pending a deliberate upgrade review.
+
+## Remaining mobile milestones
+
+1. Build and verify Android and iOS development builds on real devices.
+2. Add role-specific field workflows (starting with monitoring visits) and API contract tests.
+3. Design a minimal offline queue only for approved low-risk records, with encryption, idempotency, conflict handling, retention and purge.
+4. Add device-session management and operational lost-device procedures.
+5. Complete accessibility, device compatibility, performance and user acceptance testing.
+
+Do not cache safeguarding case details, beneficiary identity/financial data or authentication secrets in SQLite. Offline support is intentionally disabled until a formal data-protection design and review are completed.
