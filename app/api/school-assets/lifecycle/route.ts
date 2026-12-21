@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { AssetDisposalRequestType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
-import { schoolLgaFilter } from "@/lib/lga-authorization";
+import { canAccessSchoolLga, schoolLgaFilter } from "@/lib/lga-authorization";
 
 const clean = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
@@ -47,11 +47,7 @@ export async function POST(request: NextRequest) {
         include: { school: { select: { id: true, lgaId: true } } },
       });
       if (!asset) return { error: "Asset was not found.", status: 404 as const };
-      if (!schoolLgaFilter(access.user).schoolId && access.user.role !== "SUPER_ADMIN" && access.user.role !== "STATE_COORDINATOR") {
-        // LGA-scoped users are checked against the asset's school below.
-      }
-      const lgaFilter = schoolLgaFilter(access.user);
-      if (lgaFilter.lgaId && asset.school.lgaId !== lgaFilter.lgaId) return { error: "You cannot manage assets outside your assigned LGA.", status: 403 as const };
+      if (!canAccessSchoolLga(access.user, asset.school)) return { error: "You cannot manage assets outside your assigned LGA.", status: 403 as const };
       if (requestType === "RETIRE" && ["RETIRED", "DISPOSED"].includes(asset.status)) return { error: "This asset is already retired or disposed.", status: 409 as const };
       if (requestType === "DISPOSE" && asset.status !== "RETIRED") return { error: "An asset must be formally retired before disposal can be requested.", status: 409 as const };
       const pending = await tx.schoolAssetDisposalRequest.findFirst({ where: { assetId, status: "SUBMITTED" } });
