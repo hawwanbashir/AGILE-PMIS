@@ -31,6 +31,11 @@ const TOKEN_KEY = "agilemis.mobile.access-token";
 const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
 const HAS_SECURE_API_URL = API_BASE_URL.startsWith("https://");
 
+function localDateInput() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
 async function readJson<T>(response: Response): Promise<T> {
   const data = (await response.json()) as T & ApiError;
   if (!response.ok) throw new Error(data.error || "The request could not be completed.");
@@ -56,7 +61,7 @@ export default function App() {
   const [inspectionFunctional, setInspectionFunctional] = useState(true);
   const [inspectionFindings, setInspectionFindings] = useState("");
   const [inspectionAction, setInspectionAction] = useState("");
-  const [inspectionDate, setInspectionDate] = useState(new Date().toISOString().slice(0, 10));
+  const [inspectionDate, setInspectionDate] = useState(localDateInput());
   const [nextInspectionDate, setNextInspectionDate] = useState("");
   const [submittingInspection, setSubmittingInspection] = useState(false);
   const [fieldLoading, setFieldLoading] = useState(false);
