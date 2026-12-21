@@ -1,7 +1,152 @@
-import {NextResponse} from "next/server";
-import {prisma} from "@/lib/prisma";
-import {authorizeApi} from "@/lib/api-authorization";
-const s=(v:unknown,n=1000)=>typeof v==="string"?v.trim().slice(0,n):"";
-export async function GET(req:Request){const a=await authorizeApi("finance.read");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});try{const id=new URL(req.url).searchParams.get("bankAccountId");const rows=await prisma.bankReconciliation.findMany({where:id?{bankAccountId:id}:undefined,include:{bankAccount:{select:{bankName:true,accountName:true,accountNumber:true}},preparedBy:{select:{fullName:true}},reviewedBy:{select:{fullName:true}}},orderBy:{statementEnd:"desc"},take:500});return NextResponse.json({reconciliations:rows});}catch(e){console.error(e);return NextResponse.json({error:"Unable to retrieve reconciliations."},{status:500});}}
-export async function POST(req:Request){const a=await authorizeApi("finance.manage");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});try{const b=await req.json(),bankAccountId=s(b.bankAccountId,80),start=new Date(String(b.statementStart||"")),end=new Date(String(b.statementEnd||"")),statement=Number(b.statementClosingBalance),book=Number(b.bookClosingBalance);if(!bankAccountId||Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||end<start||!Number.isFinite(statement)||!Number.isFinite(book))return NextResponse.json({error:"Select a bank account, valid statement dates and numeric closing balances."},{status:400});const row=await prisma.$transaction(async tx=>{const account=await tx.financeBankAccount.findFirst({where:{id:bankAccountId,active:true},select:{id:true}});if(!account)throw new Error("ACCOUNT_NOT_FOUND");const duplicate=await tx.bankReconciliation.findFirst({where:{bankAccountId,statementStart:start,statementEnd:end}});if(duplicate)throw new Error("PERIOD_EXISTS");const difference=Number((statement-book).toFixed(2));const x=await tx.bankReconciliation.create({data:{bankAccountId,statementStart:start,statementEnd:end,statementClosingBalance:statement,bookClosingBalance:book,difference,preparedById:a.user.id,status:"DRAFT"}});await tx.auditLog.create({data:{userId:a.user.id,action:"BANK_RECONCILIATION_CREATED",entity:"BankReconciliation",entityId:x.id,details:{bankAccountId,statementEnd:end.toISOString(),difference}}});return x;});return NextResponse.json({reconciliation:row},{status:201});}catch(e){const m=e instanceof Error?e.message:"";return NextResponse.json({error:m==="ACCOUNT_NOT_FOUND"?"Active bank account not found.":m==="PERIOD_EXISTS"?"A reconciliation already exists for this account and period.":"Unable to create reconciliation."},{status:m==="ACCOUNT_NOT_FOUND"?404:m==="PERIOD_EXISTS"?409:400});}}
-export async function PATCH(req:Request){const a=await authorizeApi("finance.manage");if(!a.ok)return NextResponse.json({error:a.error},{status:a.status});try{const b=await req.json(),id=s(b.id,80),action=s(b.action,20).toUpperCase(),note=s(b.reviewNote,1500)||null;if(!id||!["SUBMIT","RECONCILE","DISPUTE"].includes(action))return NextResponse.json({error:"Choose a valid reconciliation action."},{status:400});if(["RECONCILE","DISPUTE"].includes(action)&&!["SUPER_ADMIN","STATE_COORDINATOR"].includes(a.user.role))return NextResponse.json({error:"State-level review authority is required."},{status:403});if(action==="DISPUTE"&&!note)return NextResponse.json({error:"A review note is required when disputing a reconciliation."},{status:400});const row=await prisma.$transaction(async tx=>{const locked=await tx.$queryRaw<Array<{id:string;preparedById:string;status:string;difference:unknown}>>`SELECT "id","preparedById","status","difference" FROM "BankReconciliation" WHERE "id"=${id} FOR UPDATE`;const current=locked[0];if(!current)throw new Error("NOT_FOUND");const expected=action==="SUBMIT"?"DRAFT":"IN_REVIEW";if(current.status!==expected)throw new Error("INVALID_STATE");if(action==="SUBMIT"&&current.preparedById!==a.user.id&&!["SUPER_ADMIN","STATE_COORDINATOR"].includes(a.user.role))throw new Error("OWNER_ONLY");if(["RECONCILE","DISPUTE"].includes(action)&&current.preparedById===a.user.id)throw new Error("SELF_REVIEW");if(action==="RECONCILE"&&Math.abs(Number(current.difference))>0.009)throw new Error("DIFFERENCE_REMAINS");const status=action==="SUBMIT"?"IN_REVIEW":action==="RECONCILE"?"RECONCILED":"DISPUTED";const x=await tx.bankReconciliation.update({where:{id},data:{status,reviewedById:action==="SUBMIT"?undefined:a.user.id,reviewNote:note,reconciledAt:action==="RECONCILE"?new Date():null}});await tx.auditLog.create({data:{userId:a.user.id,action:"BANK_RECONCILIATION_"+status,entity:"BankReconciliation",entityId:id,details:{reviewNote:note}}});return x;});return NextResponse.json({reconciliation:row});}catch(e){const m=e instanceof Error?e.message:"";return NextResponse.json({error:m==="NOT_FOUND"?"Reconciliation not found.":m==="OWNER_ONLY"?"Only the preparer or state reviewer may submit this reconciliation.":m==="SELF_REVIEW"?"The preparer cannot review their own reconciliation.":m==="DIFFERENCE_REMAINS"?"A reconciliation with an outstanding balance difference must be disputed, not marked reconciled.":"Invalid reconciliation state transition."},{status:m==="NOT_FOUND"?404:m==="OWNER_ONLY"||m==="SELF_REVIEW"?403:409});}}
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { authorizeApi } from "@/lib/api-authorization";
+
+const s = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const money = (value: unknown): number | null => {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!/^-?(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+export async function GET(req: Request) {
+  const access = await authorizeApi("finance.read");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  try {
+    const id = new URL(req.url).searchParams.get("bankAccountId");
+    const rows = await prisma.bankReconciliation.findMany({
+      where: id ? { bankAccountId: id } : undefined,
+      include: {
+        bankAccount: { select: { bankName: true, accountName: true, accountNumber: true } },
+        preparedBy: { select: { fullName: true } },
+        reviewedBy: { select: { fullName: true } },
+      },
+      orderBy: { statementEnd: "desc" },
+      take: 500,
+    });
+    return NextResponse.json({ reconciliations: rows }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Bank reconciliation GET error:", error);
+    return NextResponse.json({ error: "Unable to retrieve reconciliations." }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  const access = await authorizeApi("finance.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  try {
+    const body = await req.json();
+    const bankAccountId = s(body.bankAccountId, 80);
+    const start = new Date(String(body.statementStart || ""));
+    const end = new Date(String(body.statementEnd || ""));
+    const statement = money(body.statementClosingBalance);
+    const book = money(body.bookClosingBalance);
+    if (!bankAccountId || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) ||
+        end < start || statement === null || book === null) {
+      return NextResponse.json({ error: "Select a bank account, valid statement dates and closing balances with no more than two decimal places." }, { status: 400 });
+    }
+
+    const row = await prisma.$transaction(async tx => {
+      // Serialize reconciliation creation per bank account so concurrent requests
+      // cannot both pass the duplicate-period check.
+      const account = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "FinanceBankAccount"
+        WHERE "id" = ${bankAccountId} AND "active" = TRUE
+        FOR UPDATE
+      `;
+      if (!account[0]) throw new Error("ACCOUNT_NOT_FOUND");
+      const duplicate = await tx.bankReconciliation.findFirst({
+        where: { bankAccountId, statementStart: start, statementEnd: end },
+        select: { id: true },
+      });
+      if (duplicate) throw new Error("PERIOD_EXISTS");
+      const difference = Number((statement - book).toFixed(2));
+      const created = await tx.bankReconciliation.create({
+        data: {
+          bankAccountId, statementStart: start, statementEnd: end,
+          statementClosingBalance: statement, bookClosingBalance: book,
+          difference, preparedById: access.user.id, status: "DRAFT",
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          userId: access.user.id, action: "BANK_RECONCILIATION_CREATED",
+          entity: "BankReconciliation", entityId: created.id,
+          details: { bankAccountId, statementEnd: end.toISOString(), difference },
+        },
+      });
+      return created;
+    });
+    return NextResponse.json({ reconciliation: row }, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({
+      error: message === "ACCOUNT_NOT_FOUND" ? "Active bank account not found." :
+        message === "PERIOD_EXISTS" ? "A reconciliation already exists for this account and period." :
+        "Unable to create reconciliation.",
+    }, { status: message === "ACCOUNT_NOT_FOUND" ? 404 : message === "PERIOD_EXISTS" ? 409 : 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const access = await authorizeApi("finance.manage");
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  try {
+    const body = await req.json();
+    const id = s(body.id, 80);
+    const action = s(body.action, 20).toUpperCase();
+    const note = s(body.reviewNote, 1500) || null;
+    if (!id || !["SUBMIT", "RECONCILE", "DISPUTE"].includes(action)) {
+      return NextResponse.json({ error: "Choose a valid reconciliation action." }, { status: 400 });
+    }
+    if (["RECONCILE", "DISPUTE"].includes(action) && !["SUPER_ADMIN", "STATE_COORDINATOR"].includes(access.user.role)) {
+      return NextResponse.json({ error: "State-level review authority is required." }, { status: 403 });
+    }
+    if (action === "DISPUTE" && !note) {
+      return NextResponse.json({ error: "A review note is required when disputing a reconciliation." }, { status: 400 });
+    }
+    const row = await prisma.$transaction(async tx => {
+      const locked = await tx.$queryRaw<Array<{ id: string; preparedById: string; status: string; difference: unknown }>>`
+        SELECT "id", "preparedById", "status"::text AS "status", "difference"
+        FROM "BankReconciliation" WHERE "id" = ${id} FOR UPDATE
+      `;
+      const current = locked[0];
+      if (!current) throw new Error("NOT_FOUND");
+      const expected = action === "SUBMIT" ? "DRAFT" : "IN_REVIEW";
+      if (current.status !== expected) throw new Error("INVALID_STATE");
+      if (action === "SUBMIT" && current.preparedById !== access.user.id &&
+          !["SUPER_ADMIN", "STATE_COORDINATOR"].includes(access.user.role)) throw new Error("OWNER_ONLY");
+      if (["RECONCILE", "DISPUTE"].includes(action) && current.preparedById === access.user.id) throw new Error("SELF_REVIEW");
+      if (action === "RECONCILE" && Math.abs(Number(current.difference)) > 0.009) throw new Error("DIFFERENCE_REMAINS");
+      const status = action === "SUBMIT" ? "IN_REVIEW" : action === "RECONCILE" ? "RECONCILED" : "DISPUTED";
+      const updated = await tx.bankReconciliation.update({
+        where: { id },
+        data: {
+          status,
+          reviewedById: action === "SUBMIT" ? undefined : access.user.id,
+          reviewNote: note,
+          reconciledAt: action === "RECONCILE" ? new Date() : null,
+        },
+      });
+      await tx.auditLog.create({
+        data: { userId: access.user.id, action: "BANK_RECONCILIATION_" + status, entity: "BankReconciliation", entityId: id, details: { reviewNote: note } },
+      });
+      return updated;
+    });
+    return NextResponse.json({ reconciliation: row });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const status = message === "NOT_FOUND" ? 404 :
+      message === "OWNER_ONLY" || message === "SELF_REVIEW" ? 403 :
+      message === "DIFFERENCE_REMAINS" || message === "INVALID_STATE" ? 409 : 500;
+    const errorText = message === "NOT_FOUND" ? "Reconciliation not found." :
+      message === "OWNER_ONLY" ? "Only the preparer or state reviewer may submit this reconciliation." :
+      message === "SELF_REVIEW" ? "The preparer cannot review their own reconciliation." :
+      message === "DIFFERENCE_REMAINS" ? "A reconciliation with an outstanding balance difference must be disputed, not marked reconciled." :
+      "Invalid reconciliation state transition.";
+    if (status === 500) console.error("Bank reconciliation PATCH error:", error);
+    return NextResponse.json({ error: errorText }, { status });
+  }
+}
