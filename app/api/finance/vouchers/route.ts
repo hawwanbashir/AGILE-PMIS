@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { VoucherStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
+import { isIndependentReviewer } from "@/lib/authorization";
 
 const stateApprover = (role: string) => role === "SUPER_ADMIN" || role === "STATE_COORDINATOR";
 const cents = (value: unknown): bigint | null => {
@@ -102,7 +103,7 @@ export async function PATCH(request: Request) {
       `;
       const current = locked[0];
       if (!current) throw new Error("NOT_FOUND");
-      if (action === "APPROVE" && current.createdById === access.user.id) throw new Error("SELF_APPROVAL");
+      if (["APPROVE", "REJECT"].includes(action) && !isIndependentReviewer(current.createdById, access.user.id)) throw new Error("SELF_APPROVAL");
       const next = action === "SUBMIT" ? VoucherStatus.SUBMITTED : action === "APPROVE" ? VoucherStatus.APPROVED :
         action === "REJECT" ? VoucherStatus.REJECTED : action === "MARK_PAID" ? VoucherStatus.PAID : VoucherStatus.VOID;
       const allowed =
@@ -128,7 +129,7 @@ export async function PATCH(request: Request) {
     const message = error instanceof Error ? error.message : "";
     const status = message === "NOT_FOUND" ? 404 : message === "SELF_APPROVAL" ? 403 : message === "INVALID_STATE" ? 409 : 500;
     return NextResponse.json({ error: message === "NOT_FOUND" ? "Voucher not found." :
-      message === "SELF_APPROVAL" ? "The voucher creator cannot approve their own voucher." :
+      message === "SELF_APPROVAL" ? "The voucher creator cannot approve or reject their own voucher." :
       message === "INVALID_STATE" ? "Invalid voucher status transition." : "Unable to update payment voucher." }, { status });
   }
 }
