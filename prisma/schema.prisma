@@ -37,6 +37,7 @@ model User {
   facilityAssessments SchoolFacilityAssessment[]
   maintenanceRequestsCreated InfrastructureMaintenanceRequest[] @relation("MaintenanceRequester")
   maintenanceRequestsAssigned InfrastructureMaintenanceRequest[] @relation("MaintenanceAssignee")
+  assetMovementsPerformed SchoolAssetMovement[] @relation("AssetMovementActor")
 }
 
 model Lga {
@@ -68,6 +69,8 @@ model School {
   assets SchoolAsset[]
   facilityAssessments SchoolFacilityAssessment[]
   maintenanceRequests InfrastructureMaintenanceRequest[]
+  assetMovementsFrom SchoolAssetMovement[] @relation("AssetMovementFromSchool")
+  assetMovementsTo SchoolAssetMovement[] @relation("AssetMovementToSchool")
   lga        Lga               @relation(fields: [lgaId], references: [id])
 
   @@index([lgaId])
@@ -277,6 +280,7 @@ model SchoolAsset {
 
   school          School   @relation(fields: [schoolId], references: [id])
   maintenanceRequests InfrastructureMaintenanceRequest[]
+  movements SchoolAssetMovement[]
 
   @@index([schoolId])
   @@index([category])
@@ -589,4 +593,27 @@ model InfrastructureMaintenanceRequest {
   @@index([priority, status])
   @@index([assetId])
   @@index([projectId])
+}
+
+
+model SchoolAssetMovement {
+  id             String   @id @default(cuid())
+  assetId        String
+  fromSchoolId   String
+  toSchoolId     String
+  fromLocation   String?
+  toLocation     String?
+  reason         String
+  movedAt        DateTime @default(now())
+  movedById      String
+  createdAt      DateTime @default(now())
+  asset          SchoolAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  fromSchool     School @relation("AssetMovementFromSchool", fields: [fromSchoolId], references: [id], onDelete: Restrict)
+  toSchool       School @relation("AssetMovementToSchool", fields: [toSchoolId], references: [id], onDelete: Restrict)
+  movedBy        User @relation("AssetMovementActor", fields: [movedById], references: [id], onDelete: Restrict)
+
+  @@index([assetId, movedAt])
+  @@index([fromSchoolId, movedAt])
+  @@index([toSchoolId, movedAt])
+  @@index([movedById, movedAt])
 }
