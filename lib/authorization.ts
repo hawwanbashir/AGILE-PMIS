@@ -118,3 +118,8 @@ export function canAccessLga(
   }
   return Boolean(userLgaId && userLgaId === targetLgaId);
 }
+
+/** A submitter must not approve or verify their own record. */
+export function isIndependentReviewer(submittedById: string, reviewerId: string): boolean {
+  return submittedById !== reviewerId;
+}
