@@ -110,7 +110,7 @@ export async function PATCH(request: Request) {
         (action === "APPROVE" && current.status === VoucherStatus.SUBMITTED) ||
         (action === "REJECT" && current.status === VoucherStatus.SUBMITTED) ||
         (action === "MARK_PAID" && current.status === VoucherStatus.APPROVED) ||
-        (action === "VOID" && [VoucherStatus.DRAFT, VoucherStatus.SUBMITTED, VoucherStatus.APPROVED].includes(current.status as VoucherStatus));
+        (action === "VOID" && ([VoucherStatus.DRAFT, VoucherStatus.SUBMITTED, VoucherStatus.APPROVED] as VoucherStatus[]).includes(current.status as VoucherStatus));
       if (!allowed) throw new Error("INVALID_STATE");
       const updated = await tx.paymentVoucher.update({
         where: { id },
