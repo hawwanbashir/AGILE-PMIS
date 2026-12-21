@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     const status = searchParams.get("status");
     const priority = searchParams.get("priority");
     const schoolId = searchParams.get("schoolId");
+    const assetId = searchParams.get("assetId");
     if (status && !Object.values(MaintenanceStatus).includes(status as MaintenanceStatus)) return NextResponse.json({ error: "Invalid maintenance status." }, { status: 400 });
     if (priority && !Object.values(MaintenancePriority).includes(priority as MaintenancePriority)) return NextResponse.json({ error: "Invalid maintenance priority." }, { status: 400 });
     if (schoolId) {
@@ -28,11 +29,18 @@ export async function GET(request: Request) {
       if (!school) return NextResponse.json({ error: "School was not found." }, { status: 404 });
       if (!canAccessLga(access.user.role, access.user.lgaId, school.lgaId)) return NextResponse.json({ error: "You cannot access maintenance records outside your assigned LGA." }, { status: 403 });
     }
+    if (assetId) {
+      const asset = await prisma.schoolAsset.findUnique({ where: { id: assetId }, select: { schoolId: true, school: { select: { lgaId: true } } } });
+      if (!asset) return NextResponse.json({ error: "Asset was not found." }, { status: 404 });
+      if (!canAccessLga(access.user.role, access.user.lgaId, asset.school.lgaId)) return NextResponse.json({ error: "You cannot access maintenance records for an asset outside your assigned LGA." }, { status: 403 });
+      if (schoolId && schoolId !== asset.schoolId) return NextResponse.json({ error: "The selected asset does not belong to the selected school." }, { status: 400 });
+    }
     const requests = await prisma.infrastructureMaintenanceRequest.findMany({
       where: {
         ...(status ? { status: status as MaintenanceStatus } : {}),
         ...(priority ? { priority: priority as MaintenancePriority } : {}),
         ...(schoolId ? { schoolId } : {}),
+        ...(assetId ? { assetId } : {}),
         ...(!schoolId && !["SUPER_ADMIN", "STATE_COORDINATOR", "AUDITOR", "EXECUTIVE_VIEWER"].includes(access.user.role)
           ? { school: { lgaId: access.user.lgaId ?? "__NO_ASSIGNED_LGA__" } } : {}),
       },
