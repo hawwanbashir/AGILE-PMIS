@@ -7,7 +7,8 @@ type Recon={id:string;statementStart:string;statementEnd:string;statementClosing
 const field="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
 export default function TreasuryPage(){
  const [vouchers,setVouchers]=useState<Voucher[]>([]),[entries,setEntries]=useState<Entry[]>([]),[banks,setBanks]=useState<Bank[]>([]),[recons,setRecons]=useState<Recon[]>([]);
- const [error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);\n const [reviewInputs,setReviewInputs]=useState<Record<string,string>>({});
+ const [error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const [reviewInputs,setReviewInputs]=useState<Record<string,string>>({});
  const [v,setV]=useState({voucherNumber:"",payeeName:"",purpose:"",amount:"",paymentMethod:"BANK_TRANSFER"});
  const [j,setJ]=useState({journalNumber:"",transactionDate:new Date().toISOString().slice(0,10),description:"",debitCode:"",debitName:"",debit:"",creditCode:"",creditName:"",credit:""});
  const [bank,setBank]=useState({accountName:"",bankName:"",accountNumber:"",currency:"NGN",openingBalance:"0"});
