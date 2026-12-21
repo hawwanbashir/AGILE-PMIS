@@ -1,11 +1,11 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
-type R=Record<string,any>;type School={id:string;name:string};
+type R=Record<string,any>;type School={id:string;name:string;lgaId:string};
 const field="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm";
 export default function ProcurementAssetReceivingPage(){
  const [receipts,setReceipts]=useState<R[]>([]),[schools,setSchools]=useState<School[]>([]),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
  const [form,setForm]=useState({receiptId:"",schoolId:"",assetCode:"",assetName:"",category:"",quantity:"",assetCondition:"GOOD",location:"",serialNumber:""});
- async function load(){try{const [rr,sr]=await Promise.all([fetch("/api/procurement/asset-registrations"),fetch("/api/schools")]);const [rd,sd]=await Promise.all([rr.json(),sr.json()]);if(!rr.ok||!sr.ok)throw new Error(rd.error||sd.error||"Unable to load receipt and school records.");setReceipts(rd.receipts||[]);setSchools(Array.isArray(sd)?sd:sd.schools||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load records.");}}
+ async function load(){try{const rr=await fetch("/api/procurement/asset-registrations");const rd=await rr.json();if(!rr.ok)throw new Error(rd.error||"Unable to load receipt and school records.");setReceipts(rd.receipts||[]);setSchools(rd.schools||[]);}catch(e){setError(e instanceof Error?e.message:"Unable to load records.");}}
  useEffect(()=>{void load();},[]);
  const selected=receipts.find(x=>x.receiptId===form.receiptId);
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError("");setMessage("");try{const r=await fetch("/api/procurement/asset-registrations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,quantity:Number(form.quantity)})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Registration failed.");setMessage("Received goods successfully registered in the school asset register.");setForm({receiptId:"",schoolId:"",assetCode:"",assetName:"",category:"",quantity:"",assetCondition:"GOOD",location:"",serialNumber:""});await load();}catch(e){setError(e instanceof Error?e.message:"Registration failed.");}finally{setBusy(false);}}
