@@ -22,19 +22,26 @@ function routeFiles(directory: string): string[] {
   });
 }
 
-test("every API route has route-level authorization or an explicit public/custom-auth exception", () => {
-  const unguarded = routeFiles(apiRoot)
-    .map((file) => ({
-      path: relative(process.cwd(), file).split(sep).join("/"),
-      source: readFileSync(file, "utf8"),
-    }))
-    .filter(({ path, source }) => !customOrPublicRoutes.has(path) && !source.includes("authorizeApi("))
-    .map(({ path }) => path)
-    .sort();
+test("every protected API handler enforces route-level authorization", () => {
+  const unguarded = routeFiles(apiRoot).flatMap((file) => {
+    const path = relative(process.cwd(), file).split(sep).join("/");
+    if (customOrPublicRoutes.has(path)) return [];
+    const source = readFileSync(file, "utf8");
+    const handlers = source
+      .split(/(?=export async function )/)
+      .filter((block) => block.startsWith("export async function "));
+    if (!handlers.length) return [path + " (no exported async route handler)"];
+    return handlers
+      .filter((handler) => !handler.includes("authorizeApi("))
+      .map((handler) => {
+        const name = handler.match(/^export async function (\w+)/)?.[1] ?? "unknown";
+        return path + " [" + name + "]";
+      });
+  }).sort();
 
   assert.deepEqual(
     unguarded,
     [],
-    "Add authorizeApi() to protected API routes. Add a route to the explicit exception set only when it has a deliberate, independently verified public/custom-auth design.",
+    "Every protected HTTP method must call authorizeApi(). Add a route to the explicit exception set only when it has a deliberate, independently verified public/custom-auth design.",
   );
 });
