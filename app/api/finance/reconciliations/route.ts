@@ -6,6 +6,20 @@ import { parseStrictDate } from "@/lib/date-validation";
 import { parseMoneyCents, formatMoneyCents } from "@/lib/money-validation";
 
 const s = (value: unknown, max = 1000) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const parseBalanceCents = (value: unknown): bigint | null => {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  if (!/^-?(?:0|[1-9]\\d{0,11})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  const negative = raw.startsWith("-");
+  const unsigned = negative ? raw.slice(1) : raw;
+  const [whole, fraction = ""] = unsigned.split(".");
+  const cents = BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
+  return negative ? -cents : cents;
+};
+const formatBalanceCents = (value: bigint): string => {
+  const absolute = value < 0n ? -value : value;
+  return `${value < 0n ? "-" : ""}${absolute / 100n}.${String(absolute % 100n).padStart(2, "0")}`;
+};
 
 export async function GET(req: Request) {
   const access = await authorizeApi("finance.read");
@@ -49,10 +63,10 @@ export async function POST(req: Request) {
     const bankAccountId = s(input.bankAccountId, 80);
     const start = parseStrictDate(input.statementStart);
     const end = parseStrictDate(input.statementEnd);
-    const statement = parseMoneyCents(input.statementClosingBalance);
-    const book = parseMoneyCents(input.bookClosingBalance);
+    const statement = parseBalanceCents(input.statementClosingBalance);
+    const book = parseBalanceCents(input.bookClosingBalance);
     if (!bankAccountId || !start || !end || end < start || statement === null || book === null) {
-      return NextResponse.json({ error: "Select a bank account, valid statement dates and non-negative closing balances with no more than two decimal places." }, { status: 400 });
+      return NextResponse.json({ error: "Select a bank account, valid statement dates and valid closing balances with no more than two decimal places." }, { status: 400 });
     }
 
     const row = await prisma.$transaction(async tx => {
@@ -71,9 +85,9 @@ export async function POST(req: Request) {
       const created = await tx.bankReconciliation.create({
         data: {
           bankAccountId, statementStart: start, statementEnd: end,
-          statementClosingBalance: formatMoneyCents(statement),
-          bookClosingBalance: formatMoneyCents(book),
-          difference: formatMoneyCents(difference),
+          statementClosingBalance: formatBalanceCents(statement),
+          bookClosingBalance: formatBalanceCents(book),
+          difference: formatBalanceCents(difference),
           preparedById: access.user.id, status: "DRAFT",
         },
       });
@@ -131,7 +145,7 @@ export async function PATCH(req: Request) {
       if (action === "SUBMIT" && current.preparedById !== access.user.id &&
           !["SUPER_ADMIN", "STATE_COORDINATOR"].includes(access.user.role)) throw new Error("OWNER_ONLY");
       if (["RECONCILE", "DISPUTE"].includes(action) && current.preparedById === access.user.id) throw new Error("SELF_REVIEW");
-      const difference = parseMoneyCents(current.difference);
+      const difference = parseBalanceCents(current.difference);
       if (difference === null) throw new Error("INVALID_DIFFERENCE");
       if (action === "RECONCILE" && difference !== 0n) throw new Error("DIFFERENCE_REMAINS");
       const status = action === "SUBMIT" ? "IN_REVIEW" : action === "RECONCILE" ? "RECONCILED" : "DISPUTED";
