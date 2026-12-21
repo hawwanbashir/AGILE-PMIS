@@ -444,3 +444,36 @@ model FinanceLedgerEntry {
   @@index([transactionDate, accountCode])
   @@index([sourceType, sourceId])
 }
+
+
+enum InfrastructureInspectionStatus {
+  SUBMITTED
+  VERIFIED
+  REJECTED
+}
+
+model InfrastructureInspection {
+  id                 String   @id @default(cuid())
+  projectId          String
+  inspectionDate     DateTime
+  progressPercent    Int
+  qualityRating      String
+  safetyCompliant    Boolean
+  materialsQuality   String?
+  workmanship        String?
+  defects            String?
+  correctiveActions  String?
+  status             InfrastructureInspectionStatus @default(SUBMITTED)
+  inspectorId        String
+  reviewerId         String?
+  reviewedAt         DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  project            Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inspector          User @relation("InfrastructureInspectionInspector", fields: [inspectorId], references: [id], onDelete: Restrict)
+  reviewer           User? @relation("InfrastructureInspectionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, inspectionDate])
+  @@index([status, inspectionDate])
+  @@index([inspectorId, createdAt])
+}
