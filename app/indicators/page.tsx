@@ -4,7 +4,8 @@ type Row=Record<string,unknown>;
 type Lga={id:string;name:string};
 export default function IndicatorsPage(){
  const [indicators,setIndicators]=useState<Row[]>([]),[observations,setObservations]=useState<Row[]>([]),[targets,setTargets]=useState<Row[]>([]),[lgas,setLgas]=useState<Lga[]>([]);
- const [error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);\n const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({});
+ const [error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const [reviewNotes,setReviewNotes]=useState<Record<string,string>>({});
  const [indicator,setIndicator]=useState({indicatorCode:"",name:"",definition:"",unit:"people",component:"",baselineValue:""});
  const [observation,setObservation]=useState({indicatorId:"",lgaId:"",observationDate:new Date().toISOString().slice(0,10),reportedValue:"",maleValue:"",femaleValue:"",ageGroup:"",evidenceReference:"",narrative:""});
  const [target,setTarget]=useState({indicatorId:"",lgaId:"",fiscalYear:String(new Date().getFullYear()),targetValue:""});
