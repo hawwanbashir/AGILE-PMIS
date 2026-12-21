@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
 
+type Context = { params: Promise<{ id: string }> };
+
 function parseMoney(value: unknown): Prisma.Decimal | null | undefined | "INVALID" {
   if (value === undefined) return undefined;
   if (value === null || value === "") return null;
@@ -43,8 +45,8 @@ export async function PATCH(request: Request, context: Context) {
           data.assignedTo = { connect: { id: assignedToId } };
         } else data.assignedTo = { disconnect: true };
       }
-      const estimatedCost = parseMoney(body.estimatedCost, "estimatedCost");
-      const actualCost = parseMoney(body.actualCost, "actualCost");
+      const estimatedCost = parseMoney(body.estimatedCost);
+      const actualCost = parseMoney(body.actualCost);
       if (estimatedCost === "INVALID" || actualCost === "INVALID") return { error: "INVALID_COST" as const };
       if (estimatedCost !== undefined) data.estimatedCost = estimatedCost;
       if (actualCost !== undefined) data.actualCost = actualCost;
