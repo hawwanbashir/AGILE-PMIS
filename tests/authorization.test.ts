@@ -1,0 +1,55 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { UserRole } from "@prisma/client";
+import { hasPermission } from "../lib/authorization";
+import {
+  canAccessLga,
+  canAccessSchoolLga,
+  isStateWideRole,
+  schoolLgaFilter,
+} from "../lib/lga-authorization";
+
+test("state-wide roles can access any LGA", () => {
+  for (const role of [UserRole.SUPER_ADMIN, UserRole.STATE_COORDINATOR, UserRole.AUDITOR, UserRole.EXECUTIVE_VIEWER]) {
+    assert.equal(canAccessLga(role, null, "lga-zamfara-01"), true);
+    assert.equal(isStateWideRole(role), true);
+  }
+});
+
+test("LGA-scoped roles can only access their assigned LGA", () => {
+  assert.equal(canAccessLga(UserRole.LGA_OFFICER, "lga-01", "lga-01"), true);
+  assert.equal(canAccessLga(UserRole.LGA_OFFICER, "lga-01", "lga-02"), false);
+  assert.equal(canAccessLga(UserRole.LGA_OFFICER, null, "lga-01"), false);
+  assert.equal(isStateWideRole(UserRole.LGA_OFFICER), false);
+});
+
+test("school LGA filters fail closed for users without an assigned LGA", () => {
+  assert.deepEqual(schoolLgaFilter({ role: UserRole.LGA_OFFICER, lgaId: "lga-01" }), { lgaId: "lga-01" });
+  assert.deepEqual(schoolLgaFilter({ role: UserRole.FIELD_OFFICER, lgaId: null }), { lgaId: "__NO_ASSIGNED_LGA__" });
+  assert.deepEqual(schoolLgaFilter({ role: UserRole.STATE_COORDINATOR, lgaId: null }), {});
+});
+
+test("school access rejects missing schools and enforces LGA boundaries", () => {
+  const user = { role: UserRole.LGA_OFFICER, lgaId: "lga-01" };
+  assert.equal(canAccessSchoolLga(user, { lgaId: "lga-01" }), true);
+  assert.equal(canAccessSchoolLga(user, { lgaId: "lga-02" }), false);
+  assert.equal(canAccessSchoolLga(user, null), false);
+  assert.equal(canAccessSchoolLga(user, undefined), false);
+});
+
+test("safeguarding permissions are limited by role", () => {
+  assert.equal(hasPermission(UserRole.SAFEGUARDING_OFFICER, "safeguarding.read"), true);
+  assert.equal(hasPermission(UserRole.SAFEGUARDING_OFFICER, "safeguarding.manage"), true);
+  assert.equal(hasPermission(UserRole.STATE_COORDINATOR, "safeguarding.read"), true);
+  assert.equal(hasPermission(UserRole.STATE_COORDINATOR, "safeguarding.manage"), false);
+  assert.equal(hasPermission(UserRole.AUDITOR, "safeguarding.read"), true);
+  assert.equal(hasPermission(UserRole.AUDITOR, "safeguarding.manage"), false);
+  assert.equal(hasPermission(UserRole.FIELD_OFFICER, "safeguarding.read"), false);
+});
+
+test("finance and procurement permissions follow least privilege", () => {
+  assert.equal(hasPermission(UserRole.FINANCE_OFFICER, "finance.manage"), true);
+  assert.equal(hasPermission(UserRole.FINANCE_OFFICER, "procurement.manage"), false);
+  assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "procurement.manage"), true);
+  assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "finance.manage"), false);
+});
