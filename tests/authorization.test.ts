@@ -4,6 +4,7 @@ import { UserRole } from "@prisma/client";
 import { hasPermission, isIndependentReviewer } from "../lib/authorization";
 import { parseMobileBearerToken } from "../lib/mobile-bearer-token";
 import { isValidFiscalYearFilter, parseObservationDate } from "../lib/indicator-validation";
+import { canTransitionSafeguardingCase } from "../lib/safeguarding-validation";
 import { beneficiaryVerificationEligibility } from "../lib/beneficiary-authorization";
 import {
   canAccessLga,
@@ -99,4 +100,16 @@ test("indicator observations accept real calendar dates only", () => {
   assert.equal(parseObservationDate("2026-13-01"), null);
   assert.equal(parseObservationDate("2026-12-21T12:00:00Z"), null);
   assert.equal(parseObservationDate(null), null);
+});
+
+test("safeguarding cases follow controlled status transitions", () => {
+  assert.equal(canTransitionSafeguardingCase("RECEIVED", "TRIAGED"), true);
+  assert.equal(canTransitionSafeguardingCase("TRIAGED", "ACTION_IN_PROGRESS"), true);
+  assert.equal(canTransitionSafeguardingCase("ACTION_IN_PROGRESS", "REFERRED"), true);
+  assert.equal(canTransitionSafeguardingCase("REFERRED", "RESOLVED"), true);
+  assert.equal(canTransitionSafeguardingCase("RESOLVED", "CLOSED"), true);
+  assert.equal(canTransitionSafeguardingCase("RECEIVED", "CLOSED"), false);
+  assert.equal(canTransitionSafeguardingCase("CLOSED", "TRIAGED"), false);
+  assert.equal(canTransitionSafeguardingCase("RESOLVED", "ACTION_IN_PROGRESS"), false);
+  assert.equal(canTransitionSafeguardingCase("RECEIVED", "UNKNOWN"), false);
 });
