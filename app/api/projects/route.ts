@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     if (!Object.values(ProjectStatus).includes(status)) return NextResponse.json({ error: "Invalid project status." }, { status: 400 });
     const money = (value: unknown) => {
       if (value === undefined || value === null || value === "") return null;
-      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || Math.round(value * 100) !== value * 100) return NaN;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || Math.abs(Math.round(value * 100) - value * 100) > 1e-7) return NaN;
       return value;
     };
     const approvedBudget = money(body.approvedBudget);
