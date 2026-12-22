@@ -7,7 +7,7 @@ const stateApprover = (role: string) => role === "SUPER_ADMIN" || role === "STAT
 const cents = (value: unknown): bigint | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value).trim();
-  if (!/^(?:0|[1-9]\\d{0,15})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  if (!/^(?:0|[1-9]\d{0,15})(?:\.\d{1,2})?$/.test(raw)) return null;
   const [whole, fraction = ""] = raw.split(".");
   return BigInt(whole) * 100n + BigInt((fraction + "00").slice(0, 2));
 };
