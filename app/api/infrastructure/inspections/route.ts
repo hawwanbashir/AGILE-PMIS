@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { InfrastructureInspectionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
+import { parseStrictDate } from "@/lib/date-validation";
 
 const RATINGS = ["EXCELLENT", "GOOD", "FAIR", "POOR", "CRITICAL"] as const;
 
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       orderBy: [{ inspectionDate: "desc" }, { createdAt: "desc" }],
       take: 300,
     });
-    return NextResponse.json({ inspections });
+    return NextResponse.json({ inspections }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure inspection GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve infrastructure inspections." }, { status: 500 });
@@ -48,15 +48,17 @@ export async function POST(request: Request) {
   const access = await authorizeApi("monitoring.submit");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid inspection payload is required." }, { status: 400 });
-    const projectId = typeof body.projectId === "string" ? body.projectId.trim() : "";
-    const progressPercent = body.progressPercent;
-    const qualityRating = typeof body.qualityRating === "string" && RATINGS.includes(body.qualityRating as typeof RATINGS[number]) ? body.qualityRating : null;
-    const inspectionDate = body.inspectionDate ? new Date(String(body.inspectionDate)) : new Date();
-    const safetyCompliant = body.safetyCompliant;
+    const input = body as Record<string, unknown>;
+    const projectId = typeof input.projectId === "string" ? body.projectId.trim() : "";
+    const progressPercent = input.progressPercent;
+    const qualityRating = typeof input.qualityRating === "string" && RATINGS.includes(body.qualityRating as typeof RATINGS[number]) ? body.qualityRating : null;
+    const inspectionDate = input.inspectionDate ? new Date(String(body.inspectionDate)) : new Date();
+    const safetyCompliant = input.safetyCompliant;
     if (!projectId || typeof progressPercent !== "number" || !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100 ||
-        qualityRating === null || typeof safetyCompliant !== "boolean" || Number.isNaN(inspectionDate.getTime())) {
+        qualityRating === null || typeof safetyCompliant !== "boolean" || inspectionDate === null) {
       return NextResponse.json({ error: "Project, valid inspection date, progress, quality rating and safety status are required." }, { status: 400 });
     }
     const project = await prisma.project.findUnique({ where: { id: projectId }, select: { id: true, lgaId: true } });
@@ -68,10 +70,10 @@ export async function POST(request: Request) {
         data: {
           projectId, inspectionDate, progressPercent, qualityRating,
           safetyCompliant,
-          materialsQuality: clean(body.materialsQuality, 5000),
-          workmanship: clean(body.workmanship, 5000),
-          defects: clean(body.defects, 5000),
-          correctiveActions: clean(body.correctiveActions, 5000),
+          materialsQuality: clean(input.materialsQuality, 5000),
+          workmanship: clean(input.workmanship, 5000),
+          defects: clean(input.defects, 5000),
+          correctiveActions: clean(input.correctiveActions, 5000),
           inspectorId: access.user.id,
         },
         include: {
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "INFRASTRUCTURE_INSPECTION_SUBMITTED", entity: "InfrastructureInspection", entityId: created.id, details: { projectId, progressPercent, qualityRating, safetyCompliant } } });
       return created;
     });
-    return NextResponse.json({ inspection }, { status: 201 });
+    return NextResponse.json({ inspection }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure inspection POST error:", error);
     return NextResponse.json({ error: "Unable to submit infrastructure inspection." }, { status: 500 });
