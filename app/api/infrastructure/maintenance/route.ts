@@ -90,7 +90,7 @@ export async function POST(request: Request) {
       const project = await prisma.project.findUnique({ where: { id: projectId }, select: { lgaId: true } });
       if (!project || project.lgaId !== school.lgaId) return NextResponse.json({ error: "Selected project must belong to the school's LGA." }, { status: 400 });
     }
-    const estimatedCost = parseMoney(body.estimatedCost);
+    const estimatedCost = parseMoney(input.estimatedCost);
     if (estimatedCost === "INVALID") return NextResponse.json({ error: "Estimated cost must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     const created = await prisma.$transaction(async (tx) => {
       const item = await tx.infrastructureMaintenanceRequest.create({
