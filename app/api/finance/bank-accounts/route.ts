@@ -7,7 +7,7 @@ const text = (value: unknown, max = 200) => typeof value === "string" ? value.tr
 const parseSignedCents = (value: unknown): bigint | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value).trim();
-  if (!/^-?(?:0|[1-9]\\d{0,15})(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  if (!/^-?(?:0|[1-9]\d{0,15})(?:\.\d{1,2})?$/.test(raw)) return null;
   const negative = raw.startsWith("-");
   const unsigned = negative ? raw.slice(1) : raw;
   const [whole, fraction = ""] = unsigned.split(".");
