@@ -68,12 +68,13 @@ export async function POST(request: Request) {
     let body: unknown;
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid maintenance request is required." }, { status: 400 });
-    const schoolId = typeof body.schoolId === "string" ? body.schoolId.trim() : "";
-    const assetId = typeof body.assetId === "string" && body.assetId.trim() ? body.assetId.trim() : null;
-    const projectId = typeof body.projectId === "string" && body.projectId.trim() ? body.projectId.trim() : null;
-    const issueCategory = typeof body.issueCategory === "string" ? body.issueCategory.trim() : "";
-    const description = typeof body.description === "string" ? body.description.trim() : "";
-    const priority = body.priority === undefined ? MaintenancePriority.MEDIUM : body.priority as MaintenancePriority;
+    const input = body as Record<string, unknown>;
+    const schoolId = typeof input.schoolId === "string" ? input.schoolId.trim() : "";
+    const assetId = typeof input.assetId === "string" && input.assetId.trim() ? input.assetId.trim() : null;
+    const projectId = typeof input.projectId === "string" && input.projectId.trim() ? input.projectId.trim() : null;
+    const issueCategory = typeof input.issueCategory === "string" ? input.issueCategory.trim() : "";
+    const description = typeof input.description === "string" ? input.description.trim() : "";
+    const priority = input.priority === undefined ? MaintenancePriority.MEDIUM : input.priority as MaintenancePriority;
     if (!schoolId || !issueCategory || issueCategory.length > 120 || !description || description.length > 10000 ||
         !Object.values(MaintenancePriority).includes(priority)) {
       return NextResponse.json({ error: "School, issue category, description and a valid priority are required." }, { status: 400 });
