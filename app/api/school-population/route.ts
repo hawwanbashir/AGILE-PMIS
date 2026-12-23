@@ -1,20 +1,8 @@
 import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { canAccessSchoolLga } from "@/lib/lga-authorization";
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
 
 export async function GET(request: Request) {
   const access = await authorizeApi("school_population.read");
@@ -47,7 +35,7 @@ export async function GET(request: Request) {
       },
     });
 
-    return NextResponse.json(population);
+    return NextResponse.json(population, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Population retrieval error:", error);
 
@@ -62,7 +50,9 @@ export async function POST(request: Request) {
   const access = await authorizeApi("school_population.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid school population object is required." }, { status: 400 });
 
     const {
       schoolId,
@@ -102,10 +92,9 @@ export async function POST(request: Request) {
 
     if (
       numericValues.some(
-        (value) =>
-          !Number.isInteger(value) ||
-          value < 0
-      )
+        (value) => typeof value !== "number" || !Number.isSafeInteger(value) || value < 0
+      ) ||
+      [waterAvailable, electricityAvailable, toiletsAvailable].some(value => typeof value !== "boolean")
     ) {
       return NextResponse.json(
         { error: "All population figures must be non-negative whole numbers." },
@@ -114,11 +103,11 @@ export async function POST(request: Request) {
     }
 
     if (
-      functionalClassrooms + damagedClassrooms >
-      totalClassrooms
+      functionalClassrooms + damagedClassrooms > totalClassrooms ||
+      qualifiedTeachers + unqualifiedTeachers > maleTeachers + femaleTeachers
     ) {
       return NextResponse.json(
-        { error: "Functional and damaged classrooms cannot exceed total classrooms." },
+        { error: "Functional and damaged classrooms cannot exceed total classrooms, and qualified plus unqualified teachers cannot exceed total teachers." },
         { status: 400 }
       );
     }
@@ -201,7 +190,7 @@ export async function POST(request: Request) {
         message: "School population saved successfully.",
         population,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
     console.error("Population saving error:", error);
