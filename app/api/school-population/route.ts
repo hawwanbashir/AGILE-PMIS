@@ -137,8 +137,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const totalStudents = maleStudents + femaleStudents;
-    const totalTeachers = maleTeachers + femaleTeachers;
+    const totalStudents = (maleStudents as number) + (femaleStudents as number);
+    const totalTeachers = (maleTeachers as number) + (femaleTeachers as number);
 
     const population = await prisma.schoolPopulation.upsert({
       where: {
