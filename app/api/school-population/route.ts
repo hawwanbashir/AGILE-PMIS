@@ -54,6 +54,7 @@ export async function POST(request: Request) {
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid school population object is required." }, { status: 400 });
 
+    const payload = body as Record<string, unknown>;
     const {
       schoolId,
       academicYearId,
@@ -69,9 +70,9 @@ export async function POST(request: Request) {
       waterAvailable = false,
       electricityAvailable = false,
       toiletsAvailable = false,
-    } = body;
+    } = payload;
 
-    if (!schoolId || !academicYearId) {
+    if (typeof schoolId !== "string" || !schoolId.trim() || typeof academicYearId !== "string" || !academicYearId.trim()) {
       return NextResponse.json(
         { error: "School and academic year are required." },
         { status: 400 }
