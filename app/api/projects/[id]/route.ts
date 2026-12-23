@@ -21,12 +21,12 @@ export async function GET(_request: Request, context: Context) {
 
 export async function PATCH(request: Request, context: Context) {
   const access = await authorizeApi("projects.manage");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   try {
     const { id } = await context.params;
     const existing = await prisma.project.findUnique({ where: { id }, select: { id: true, lgaId: true, schoolId: true, approvedBudget: true, contractAmount: true, startDate: true, expectedCompletion: true, actualCompletion: true } });
-    if (!existing) return NextResponse.json({ error: "Project was not found." }, { status: 404 });
-    if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return NextResponse.json({ error: "You cannot manage this project." }, { status: 403 });
+    if (!existing) return NextResponse.json({ error: "Project was not found." }, { status: 404, headers: noStore });
+    if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return NextResponse.json({ error: "You cannot manage this project." }, { status: 403, headers: noStore });
     let payload: unknown;
     try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: noStore }); }
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "A valid project update payload is required." }, { status: 400, headers: noStore });
@@ -36,11 +36,11 @@ export async function PATCH(request: Request, context: Context) {
       if (body[field] !== undefined) {
         if (field === "description" && (body[field] === null || body[field] === "")) data[field] = null;
         else if (typeof body[field] === "string" && body[field].trim()) data[field] = body[field].trim();
-        else return NextResponse.json({ error: field + " must be a non-empty string." }, { status: 400 });
+        else return NextResponse.json({ error: field + " must be a non-empty string." }, { status: 400, headers: noStore });
       }
     }
     if (body.status !== undefined) {
-      if (!Object.values(ProjectStatus).includes(body.status as ProjectStatus)) return NextResponse.json({ error: "Invalid project status." }, { status: 400 });
+      if (!Object.values(ProjectStatus).includes(body.status as ProjectStatus)) return NextResponse.json({ error: "Invalid project status." }, { status: 400, headers: noStore });
       data.status = body.status;
     }
     const parseMoney = (value: unknown, field: string): number | null | undefined => {
@@ -61,10 +61,10 @@ export async function PATCH(request: Request, context: Context) {
       if (nextBudget !== undefined) data.approvedBudget = nextBudget;
       if (nextContract !== undefined) data.contractAmount = nextContract;
     } catch (error) {
-      return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid project amounts." }, { status: 400 });
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid project amounts." }, { status: 400, headers: noStore });
     }
     if (approvedBudget !== null && contractAmount !== null && contractAmount > approvedBudget) {
-      return NextResponse.json({ error: "Contract amount cannot exceed the approved project budget." }, { status: 400 });
+      return NextResponse.json({ error: "Contract amount cannot exceed the approved project budget." }, { status: 400, headers: noStore });
     }
 
     const parsedDates: Partial<Record<"startDate" | "expectedCompletion" | "actualCompletion", Date | null>> = {};
@@ -79,13 +79,13 @@ export async function PATCH(request: Request, context: Context) {
     const startDate = parsedDates.startDate === undefined ? existing.startDate : parsedDates.startDate;
     const expectedCompletion = parsedDates.expectedCompletion === undefined ? existing.expectedCompletion : parsedDates.expectedCompletion;
     const actualCompletion = parsedDates.actualCompletion === undefined ? existing.actualCompletion : parsedDates.actualCompletion;
-    if (startDate && expectedCompletion && expectedCompletion < startDate) return NextResponse.json({ error: "Expected completion cannot precede the start date." }, { status: 400 });
-    if (startDate && actualCompletion && actualCompletion < startDate) return NextResponse.json({ error: "Actual completion cannot precede the start date." }, { status: 400 });
+    if (startDate && expectedCompletion && expectedCompletion < startDate) return NextResponse.json({ error: "Expected completion cannot precede the start date." }, { status: 400, headers: noStore });
+    if (startDate && actualCompletion && actualCompletion < startDate) return NextResponse.json({ error: "Actual completion cannot precede the start date." }, { status: 400, headers: noStore });
     if (body.schoolId !== undefined) {
       const schoolId = typeof body.schoolId === "string" && body.schoolId.trim() ? body.schoolId.trim() : null;
       if (schoolId) {
         const school = await prisma.school.findUnique({ where: { id: schoolId }, select: { lgaId: true } });
-        if (!school || school.lgaId !== existing.lgaId) return NextResponse.json({ error: "Selected school must belong to the project's LGA." }, { status: 400 });
+        if (!school || school.lgaId !== existing.lgaId) return NextResponse.json({ error: "Selected school must belong to the project's LGA." }, { status: 400, headers: noStore });
       }
       data.schoolId = schoolId;
     }
