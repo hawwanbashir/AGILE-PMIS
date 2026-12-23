@@ -81,9 +81,9 @@ export async function PATCH(request: Request, context: Context) {
       if (result.error === "NOT_FOUND") return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404, headers: noStore });
       if (result.error === "FORBIDDEN") return NextResponse.json({ error: "You cannot review this visit." }, { status: 403, headers: noStore });
       if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The officer who submitted a monitoring visit cannot review their own submission." }, { status: 403, headers: noStore });
-      return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409 });
+      return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409, headers: noStore });
     }
-    return NextResponse.json({ visit: result.visit });
+    return NextResponse.json({ visit: result.visit }, { headers: noStore });
   } catch (error) {
     console.error("Monitoring visit review error:", error);
     return NextResponse.json({ error: "Unable to review monitoring visit." }, { status: 500, headers: noStore });
