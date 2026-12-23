@@ -21,7 +21,7 @@ export async function GET(request: Request) {
       where.status = status;
     }
     const visits = await prisma.monitoringVisit.findMany({ where, include: { officer: { select: { id: true, fullName: true } }, school: { select: { id: true, name: true } }, project: { select: { id: true, title: true, projectCode: true } } }, orderBy: { visitDate: "desc" }, take: 200 });
-    return NextResponse.json({ visits });
+    return NextResponse.json({ visits }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Monitoring visits GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve monitoring visits." }, { status: 500 });
@@ -32,7 +32,10 @@ export async function POST(request: Request) {
   const access = await authorizeApi("monitoring.submit");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "A valid monitoring visit object is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const findings = typeof body.findings === "string" ? body.findings.trim() : "";
     const lgaId = typeof body.lgaId === "string" ? body.lgaId.trim() : "";
     const schoolId = typeof body.schoolId === "string" && body.schoolId.trim() ? body.schoolId.trim() : null;
@@ -64,7 +67,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "MONITORING_VISIT_SUBMITTED", entity: "MonitoringVisit", entityId: created.id, details: { lgaId, schoolId, projectId } } });
       return created;
     });
-    return NextResponse.json({ visit }, { status: 201 });
+    return NextResponse.json({ visit }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Monitoring visits POST error:", error);
     return NextResponse.json({ error: "Unable to submit monitoring visit." }, { status: 500 });
