@@ -33,6 +33,7 @@ export async function PATCH(request: Request, context: Context) {
     if (body.status !== VisitStatus.REVIEWED && body.status !== VisitStatus.REJECTED) {
       return NextResponse.json({ error: "Review status must be REVIEWED or REJECTED." }, { status: 400, headers: noStore });
     }
+    const reviewStatus = body.status as VisitStatus;
     const recommendations = typeof body.recommendations === "string" ? body.recommendations.trim() : "";
     if (recommendations.length > 10000) {
       return NextResponse.json({ error: "Review feedback must not exceed 10,000 characters." }, { status: 400, headers: noStore });
@@ -58,7 +59,7 @@ export async function PATCH(request: Request, context: Context) {
 
       const updated = await tx.monitoringVisit.update({
         where: { id },
-        data: { status: body.status, ...(recommendations ? { recommendations } : {}) },
+        data: { status: reviewStatus, ...(recommendations ? { recommendations } : {}) },
         include: {
           officer: { select: { id: true, fullName: true } },
           school: { select: { id: true, name: true } },
@@ -68,7 +69,7 @@ export async function PATCH(request: Request, context: Context) {
       await tx.auditLog.create({
         data: {
           userId: access.user.id,
-          action: body.status === VisitStatus.REVIEWED ? "MONITORING_VISIT_REVIEWED" : "MONITORING_VISIT_REJECTED",
+          action: reviewStatus === VisitStatus.REVIEWED ? "MONITORING_VISIT_REVIEWED" : "MONITORING_VISIT_REJECTED",
           entity: "MonitoringVisit",
           entityId: id,
           details: { recommendations },
