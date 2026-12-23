@@ -52,9 +52,9 @@ export async function POST(request: Request) {
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid inspection payload is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const input = body as Record<string, unknown>;
-    const projectId = typeof input.projectId === "string" ? body.projectId.trim() : "";
+    const projectId = typeof input.projectId === "string" ? input.projectId.trim() : "";
     const progressPercent = input.progressPercent;
-    const qualityRating = typeof input.qualityRating === "string" && RATINGS.includes(body.qualityRating as typeof RATINGS[number]) ? body.qualityRating : null;
+    const qualityRating = typeof input.qualityRating === "string" && RATINGS.includes(input.qualityRating as typeof RATINGS[number]) ? input.qualityRating as typeof RATINGS[number] : null;
     const inspectionDate = input.inspectionDate === undefined || input.inspectionDate === null || input.inspectionDate === "" ? new Date() : parseStrictDate(input.inspectionDate);
     const safetyCompliant = input.safetyCompliant;
     if (!projectId || typeof progressPercent !== "number" || !Number.isInteger(progressPercent) || progressPercent < 0 || progressPercent > 100 ||
