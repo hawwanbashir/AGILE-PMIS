@@ -39,7 +39,7 @@ export async function GET(request: Request) {
       ORDER BY b."createdAt" DESC
       LIMIT 500
     `;
-    return NextResponse.json({ beneficiaries: rows });
+    return NextResponse.json({ beneficiaries: rows }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Beneficiary GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve beneficiary records." }, { status: 500 });
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
       });
       return result[0];
     });
-    return NextResponse.json({ beneficiary: created }, { status: 201 });
+    return NextResponse.json({ beneficiary: created }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_LGA") {
       return NextResponse.json({ error: "The selected LGA was not found." }, { status: 400 });
