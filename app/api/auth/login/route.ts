@@ -10,17 +10,36 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const noStore = { "Cache-Control": "no-store" };
+
 export async function POST(request: Request) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Request body must be valid JSON." },
+      { status: 400, headers: noStore }
+    );
+  }
+
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return NextResponse.json(
+      { error: "Enter a valid email address and password." },
+      { status: 400, headers: noStore }
+    );
+  }
+
+  try {
+    const input = body as Record<string, unknown>;
     const email =
-      typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
+      typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+    const password = typeof input.password === "string" ? input.password : "";
 
     if (!email || !password || email.length > 254 || password.length > 128) {
       return NextResponse.json(
         { error: "Enter a valid email address and password." },
-        { status: 400 }
+        { status: 400, headers: noStore }
       );
     }
 
@@ -41,7 +60,7 @@ export async function POST(request: Request) {
     if (!user || !user.active || !(await bcrypt.compare(password, user.passwordHash))) {
       return NextResponse.json(
         { error: "Invalid email or password." },
-        { status: 401 }
+        { status: 401, headers: noStore }
       );
     }
 
@@ -53,15 +72,18 @@ export async function POST(request: Request) {
       lgaId: user.lgaId,
     });
 
-    const response = NextResponse.json({
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-        lgaId: user.lgaId,
+    const response = NextResponse.json(
+      {
+        user: {
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email,
+          role: user.role,
+          lgaId: user.lgaId,
+        },
       },
-    });
+      { headers: noStore }
+    );
 
     response.cookies.set(sessionCookieName, token, {
       httpOnly: true,
@@ -71,13 +93,14 @@ export async function POST(request: Request) {
       maxAge: sessionDurationSeconds,
     });
 
-    response.headers.set("Cache-Control", "no-store");
     return response;
-  } catch (error) {
-    console.error("AGILE-PMIS login failed:", error);
+  } catch {
+    // Do not write exception objects to deployment logs: database errors can
+    // contain connection metadata. Keep the client response generic as well.
+    console.error("AGILE-PMIS login failed due to an internal server error.");
     return NextResponse.json(
       { error: "Unable to sign in at this time." },
-      { status: 500 }
+      { status: 500, headers: noStore }
     );
   }
 }
