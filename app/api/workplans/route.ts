@@ -31,7 +31,7 @@ export async function POST(request:Request){
   const startYear=Number(body.startYear),endYear=Number(body.endYear),fiscalYear=body.fiscalYear==null||body.fiscalYear===""?null:Number(body.fiscalYear),totalBudget=body.totalBudget==null||body.totalBudget===""?null:Number(body.totalBudget);
   if(!workplanCode||!title||!["ANNUAL","STRATEGIC"].includes(type)||!Number.isInteger(startYear)||!Number.isInteger(endYear)||startYear<2000||endYear<startYear||endYear>2200)return NextResponse.json({error:"Provide a unique code, title, valid workplan type and valid start/end years."},{status:400});
   if(fiscalYear!==null&&(!Number.isInteger(fiscalYear)||fiscalYear<2000||fiscalYear>2200))return NextResponse.json({error:"Fiscal year is invalid."},{status:400});
-  if(totalBudget!==null&&(!Number.isFinite(totalBudget)||totalBudget<0||!/^\\d+(?:\\.\\d{1,2})?$/.test(String(body.totalBudget).trim())))return NextResponse.json({error:"Total budget must be a non-negative number."},{status:400});
+  if(totalBudget!==null&&(!Number.isFinite(totalBudget)||totalBudget<0||!/^\d+(?:\.\d{1,2})?$/.test(String(body.totalBudget).trim())))return NextResponse.json({error:"Total budget must be a non-negative number."},{status:400});
   const id=randomUUID();
   const row=await prisma.$transaction(async tx=>{
    const created=await tx.$queryRaw<Array<Record<string,unknown>>>`
