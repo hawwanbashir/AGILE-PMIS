@@ -51,7 +51,7 @@ export async function PATCH(request: Request, context: Context) {
         data.status = next;
       }
       if (input.assignedToId !== undefined) {
-        const assignedToId = typeof body.assignedToId === "string" && body.assignedToId.trim() ? body.assignedToId.trim() : null;
+        const assignedToId = typeof input.assignedToId === "string" && input.assignedToId.trim() ? input.assignedToId.trim() : null;
         if (assignedToId) {
           const assignee = await tx.user.findUnique({ where: { id: assignedToId }, select: { id: true, role: true, lgaId: true, active: true } });
           if (!assignee || !assignee.active || !canAccessLga(assignee.role, assignee.lgaId, existing.lgaId)) return { error: "INVALID_ASSIGNEE" as const };
