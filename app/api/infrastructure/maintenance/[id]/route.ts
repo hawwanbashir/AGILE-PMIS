@@ -69,8 +69,8 @@ export async function PATCH(request: Request, context: Context) {
         data.scheduledDate = date;
       }
       if (input.resolutionNotes !== undefined) {
-        if (typeof body.resolutionNotes !== "string" || body.resolutionNotes.trim().length > 10000) return { error: "INVALID_NOTES" as const };
-        data.resolutionNotes = body.resolutionNotes.trim() || null;
+        if (typeof input.resolutionNotes !== "string" || input.resolutionNotes.trim().length > 10000) return { error: "INVALID_NOTES" as const };
+        data.resolutionNotes = input.resolutionNotes.trim() || null;
       }
       if (data.status === MaintenanceStatus.COMPLETED) {
         if (!(typeof data.resolutionNotes === "string" && data.resolutionNotes.trim()) && !(typeof existing.resolutionNotes === "string" && existing.resolutionNotes.trim())) return { error: "RESOLUTION_REQUIRED" as const };
