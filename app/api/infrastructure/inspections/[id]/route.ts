@@ -25,6 +25,7 @@ export async function PATCH(request: Request, context: Context) {
     if (body.status !== InfrastructureInspectionStatus.VERIFIED && body.status !== InfrastructureInspectionStatus.REJECTED) {
       return NextResponse.json({ error: "Review status must be VERIFIED or REJECTED." }, { status: 400 });
     }
+    const reviewStatus = body.status as InfrastructureInspectionStatus;
     const reviewNote = typeof body.reviewNote === "string" ? body.reviewNote.trim() : "";
     if (reviewNote.length > 5000 || (body.status === InfrastructureInspectionStatus.REJECTED && !reviewNote)) {
       return NextResponse.json({ error: "Provide review feedback when rejecting an inspection; feedback must not exceed 5,000 characters." }, { status: 400 });
@@ -44,7 +45,7 @@ export async function PATCH(request: Request, context: Context) {
       if (existing.status !== InfrastructureInspectionStatus.SUBMITTED) return { error: "INVALID_STATE" as const };
       const updated = await tx.infrastructureInspection.update({
         where: { id },
-        data: { status: body.status, reviewerId: access.user.id, reviewedAt: new Date(), reviewNote: reviewNote || null },
+        data: { status: reviewStatus, reviewerId: access.user.id, reviewedAt: new Date(), reviewNote: reviewNote || null },
         include: {
           project: { select: { id: true, projectCode: true, title: true } },
           inspector: { select: { id: true, fullName: true } },
@@ -54,7 +55,7 @@ export async function PATCH(request: Request, context: Context) {
       await tx.auditLog.create({
         data: {
           userId: access.user.id,
-          action: body.status === InfrastructureInspectionStatus.VERIFIED ? "INFRASTRUCTURE_INSPECTION_VERIFIED" : "INFRASTRUCTURE_INSPECTION_REJECTED",
+          action: reviewStatus === InfrastructureInspectionStatus.VERIFIED ? "INFRASTRUCTURE_INSPECTION_VERIFIED" : "INFRASTRUCTURE_INSPECTION_REJECTED",
           entity: "InfrastructureInspection",
           entityId: id,
           details: { reviewNote },
