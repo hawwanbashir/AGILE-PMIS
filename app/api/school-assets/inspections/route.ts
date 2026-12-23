@@ -3,6 +3,7 @@ import { AssetInspectionCondition, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessSchoolLga, schoolLgaFilter } from "@/lib/lga-authorization";
+import { parseStrictDate } from "@/lib/date-validation";
 
 const clean = (v: unknown, max = 1000) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const conditions = Object.values(AssetInspectionCondition);
@@ -20,10 +21,10 @@ export async function GET() {
       orderBy: { inspectionDate: "desc" },
       take: 500,
     });
-    return NextResponse.json(records);
+    return NextResponse.json(records, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("GET asset condition inspections error:", error);
-    return NextResponse.json({ error: "Unable to retrieve asset inspections." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to retrieve asset inspections." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 
@@ -31,8 +32,10 @@ export async function POST(request: NextRequest) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid inspection payload." }, { status: 400 });
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "Invalid inspection payload." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const assetId = clean(body.assetId, 80);
     const condition = clean(body.condition, 20);
     const findings = clean(body.findings);
@@ -40,16 +43,16 @@ export async function POST(request: NextRequest) {
     const recommendedAction = clean(body.recommendedAction) || null;
     const functional = body.functional;
     const estimatedRepairCost = body.estimatedRepairCost === "" || body.estimatedRepairCost == null ? null : Number(body.estimatedRepairCost);
-    const inspectionDate = body.inspectionDate ? new Date(body.inspectionDate) : new Date();
-    const nextInspectionDate = body.nextInspectionDate ? new Date(body.nextInspectionDate) : null;
+    const inspectionDate = body.inspectionDate ? parseStrictDate(body.inspectionDate) : new Date();
+    const nextInspectionDate = body.nextInspectionDate ? parseStrictDate(body.nextInspectionDate) : null;
 
     if (!assetId || !conditions.includes(condition as AssetInspectionCondition) || typeof functional !== "boolean" || findings.length < 5) {
       return NextResponse.json({ error: "Asset, valid condition, functional status and findings of at least 5 characters are required." }, { status: 400 });
     }
-    if (!Number.isFinite(inspectionDate.getTime()) || (nextInspectionDate && !Number.isFinite(nextInspectionDate.getTime()))) {
+    if (!inspectionDate || (body.nextInspectionDate && !nextInspectionDate)) {
       return NextResponse.json({ error: "Inspection dates are invalid." }, { status: 400 });
     }
-    if (estimatedRepairCost !== null && (!Number.isFinite(estimatedRepairCost) || estimatedRepairCost < 0)) {
+    if (estimatedRepairCost !== null && (!Number.isFinite(estimatedRepairCost) || estimatedRepairCost < 0 || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(String(body.estimatedRepairCost).trim()))) {
       return NextResponse.json({ error: "Estimated repair cost must be a valid non-negative amount." }, { status: 400 });
     }
     if (nextInspectionDate && nextInspectionDate < inspectionDate) return NextResponse.json({ error: "Next inspection date cannot be before the inspection date." }, { status: 400 });
@@ -75,10 +78,10 @@ export async function POST(request: NextRequest) {
       });
       return { inspection };
     });
-    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
-    return NextResponse.json(result.inspection, { status: 201 });
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(result.inspection, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("POST asset condition inspection error:", error);
-    return NextResponse.json({ error: "Unable to record asset condition inspection." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to record asset condition inspection." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
