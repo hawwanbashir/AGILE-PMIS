@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
       take: 300,
     });
-    return NextResponse.json({ requests });
+    return NextResponse.json({ requests }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure maintenance GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve maintenance requests." }, { status: 500 });
@@ -65,7 +65,8 @@ export async function POST(request: Request) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid maintenance request is required." }, { status: 400 });
     const schoolId = typeof body.schoolId === "string" ? body.schoolId.trim() : "";
     const assetId = typeof body.assetId === "string" && body.assetId.trim() ? body.assetId.trim() : null;
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "INFRASTRUCTURE_MAINTENANCE_REQUESTED", entity: "InfrastructureMaintenanceRequest", entityId: item.id, details: { schoolId, assetId, projectId, priority } } });
       return item;
     });
-    return NextResponse.json({ request: created }, { status: 201 });
+    return NextResponse.json({ request: created }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure maintenance POST error:", error);
     return NextResponse.json({ error: "Unable to create maintenance request." }, { status: 500 });
