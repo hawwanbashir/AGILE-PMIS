@@ -64,8 +64,8 @@ export async function PATCH(request: Request, context: Context) {
       if (estimatedCost !== undefined) data.estimatedCost = estimatedCost;
       if (actualCost !== undefined) data.actualCost = actualCost;
       if (input.scheduledDate !== undefined) {
-        const date = body.scheduledDate ? new Date(String(body.scheduledDate)) : null;
-        if (date && Number.isNaN(date.getTime())) return { error: "INVALID_DATE" as const };
+        const date = body.scheduledDate ? parseStrictDate(body.scheduledDate) : null;
+        if (body.scheduledDate && !date) return { error: "INVALID_DATE" as const };
         data.scheduledDate = date;
       }
       if (input.resolutionNotes !== undefined) {
