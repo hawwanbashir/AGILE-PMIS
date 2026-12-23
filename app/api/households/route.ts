@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }
     const incomeInput = body.monthlyIncome === "" || body.monthlyIncome == null ? null : body.monthlyIncome;
     const monthlyIncome = incomeInput === null ? null : typeof incomeInput === "number" || typeof incomeInput === "string" ? Number(incomeInput) : NaN;
-    if (monthlyIncome !== null && (!Number.isFinite(monthlyIncome) || monthlyIncome < 0 || !/^\\d+(?:\\.\\d{1,2})?$/.test(String(incomeInput).trim()))) return NextResponse.json({ error: "Monthly income must be a non-negative amount with no more than two decimal places." }, { status: 400 });
+    if (monthlyIncome !== null && (!Number.isFinite(monthlyIncome) || monthlyIncome < 0 || !/^\d+(?:\.\d{1,2})?$/.test(String(incomeInput).trim()))) return NextResponse.json({ error: "Monthly income must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     if (!Number.isInteger(householdSize) || householdSize < 1 || householdSize > 100) {
       return NextResponse.json({ error: "Household size must be between 1 and 100." }, { status: 400 });
     }
