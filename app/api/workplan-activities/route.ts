@@ -27,7 +27,7 @@ export async function POST(request:Request){
   const physicalProgress=body.physicalProgress===undefined?0:Number(body.physicalProgress),estimatedCost=body.estimatedCost==null||body.estimatedCost===""?null:Number(body.estimatedCost);
   if(!workplanId||!activityCode||!title||!lgaId||!["ANNUAL","Q1","Q2","Q3","Q4"].includes(period))return NextResponse.json({error:"Workplan, activity code, title, LGA and valid period are required."},{status:400});
   if(!canAccessLga(access.user.role,access.user.lgaId,lgaId))return NextResponse.json({error:"You cannot create activities outside your assigned LGA."},{status:403});
-  if(!Number.isFinite(physicalProgress)||physicalProgress<0||physicalProgress>100||estimatedCost!==null&&(!Number.isFinite(estimatedCost)||estimatedCost<0||!/^\\d+(?:\\.\\d{1,2})?$/.test(String(body.estimatedCost).trim())))return NextResponse.json({error:"Progress must be 0–100 and estimated cost must be non-negative."},{status:400});
+  if(!Number.isFinite(physicalProgress)||physicalProgress<0||physicalProgress>100||estimatedCost!==null&&(!Number.isFinite(estimatedCost)||estimatedCost<0||!/^\d+(?:\.\d{1,2})?$/.test(String(body.estimatedCost).trim())))return NextResponse.json({error:"Progress must be 0–100 and estimated cost must be non-negative."},{status:400});
   const startDate=body.startDate?parseStrictDate(body.startDate):null,endDate=body.endDate?parseStrictDate(body.endDate):null;
   if(body.startDate&&!startDate||body.endDate&&!endDate||startDate&&endDate&&endDate<startDate)return NextResponse.json({error:"Activity dates are invalid or out of order."},{status:400});
   const id=randomUUID();
