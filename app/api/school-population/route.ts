@@ -104,8 +104,8 @@ export async function POST(request: Request) {
     }
 
     if (
-      functionalClassrooms + damagedClassrooms > totalClassrooms ||
-      qualifiedTeachers + unqualifiedTeachers > maleTeachers + femaleTeachers
+      (functionalClassrooms as number) + (damagedClassrooms as number) > (totalClassrooms as number) ||
+      (qualifiedTeachers as number) + (unqualifiedTeachers as number) > (maleTeachers as number) + (femaleTeachers as number)
     ) {
       return NextResponse.json(
         { error: "Functional and damaged classrooms cannot exceed total classrooms, and qualified plus unqualified teachers cannot exceed total teachers." },
