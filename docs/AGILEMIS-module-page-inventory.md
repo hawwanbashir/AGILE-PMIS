@@ -2,8 +2,10 @@
 
 This inventory reflects the route pages present in the staging repository tree at the time of this change. A route's presence confirms a page file exists; it does not, by itself, certify that every workflow on that page is complete or accepted.
 
+## Overview
+- `/dashboard` — programme overview, displayed immediately after successful login with the shared module navigation sidebar
+
 ## Programme Management
-- `/dashboard` — standalone programme overview, displayed immediately after successful login
 - `/projects` — project register
 - `/workplans` — workplans and activities
 
@@ -43,9 +45,13 @@ This inventory reflects the route pages present in the staging repository tree a
 
 Finance and Procurement remain separate functional areas. Their summaries must not be added to the main programme dashboard.
 
-## Beneficiary and Safeguarding
+## Beneficiary Management
 - `/beneficiaries` — beneficiary and household management, verification and support workflows
+
+## Grievance Redress Mechanism (GRM)
 - `/grm` — grievance registration, workflow, action history and aggregate reporting
+
+## Safeguarding Management
 - `/safeguarding` — restricted safeguarding case and follow-up workspace
 
 ## Administration
