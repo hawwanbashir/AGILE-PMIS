@@ -13,7 +13,7 @@ export async function GET() {
  try {
   const users=await prisma.user.findMany({
    where:isStateWideRole(access.user.role)?{}:{lgaId:access.user.lgaId??"__NO_ASSIGNED_LGA__"},
-   select:{id:true,fullName:true,email:true,role:true,lgaId:true,active:true,createdAt:true,updatedAt:true,lga:{select:{id:true,name:true}}},
+   select:{id:true,fullName:true,email:true,role:true,lgaId:true,active:true,permissionOverrides:true,createdAt:true,updatedAt:true,lga:{select:{id:true,name:true}}},
    orderBy:{createdAt:"desc"},
   });
   return NextResponse.json({users});
@@ -59,17 +59,23 @@ export async function PATCH(request:Request) {
   if(id===access.user.id&&body.role!==undefined)return NextResponse.json({error:"You cannot change your own system role."},{status:400});
   if(body.role!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can assign or change officer roles."},{status:403});
   if(body.lgaId!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can change an officer LGA scope."},{status:403});
-  if(body.lgaId!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can change an officer LGA scope."},{status:403});
   const existing=await prisma.user.findUnique({where:{id},select:{id:true,role:true,lgaId:true,active:true}});
   if(!existing)return NextResponse.json({error:"User was not found."},{status:404});
   if(!isStateWideRole(access.user.role)&&existing.lgaId!==access.user.lgaId)return NextResponse.json({error:"You cannot manage a user outside your LGA."},{status:403});
-  const data:{active?:boolean;role?:UserRole;lgaId?:string|null;fullName?:string}={};
+  const data:{active?:boolean;role?:UserRole;lgaId?:string|null;fullName?:string;permissionOverrides?:string[]}={};
   if(typeof body.active==="boolean")data.active=body.active;
   if(typeof body.fullName==="string"&&body.fullName.trim())data.fullName=body.fullName.trim().slice(0,120);
   if(body.role!==undefined){
    if(!Object.values(UserRole).includes(body.role as UserRole))return NextResponse.json({error:"Select a valid system role."},{status:400});
    if(body.role==="SUPER_ADMIN"&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a super administrator can assign the super administrator role."},{status:403});
    data.role=body.role as UserRole;
+  }
+  if(body.permissionOverrides!==undefined){
+   if(access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can assign module permissions."},{status:403});
+   if(!Array.isArray(body.permissionOverrides)||body.permissionOverrides.length>32||body.permissionOverrides.some((p:unknown)=>typeof p!=="string"||! /^[a-z_]+\\.(read|manage|submit|review|verify)$/.test(p)))return NextResponse.json({error:"Invalid module permission selection."},{status:400});
+   const allowed=new Set(["dashboard.read","schools.read","schools.manage","school_population.read","school_population.manage","school_assets.read","school_assets.manage","academic_years.manage","projects.read","projects.manage","workplans.read","workplans.manage","monitoring.read","monitoring.submit","monitoring.review","indicators.read","indicators.manage","finance.read","finance.manage","procurement.read","procurement.manage","safeguarding.read","safeguarding.manage","grm.read","grm.manage","beneficiaries.read","beneficiaries.manage","beneficiaries.verify","users.read","users.manage","audit.read","reports.read"]);
+   if(body.permissionOverrides.some((p:string)=>!allowed.has(p)))return NextResponse.json({error:"Unknown module permission."},{status:400});
+   data.permissionOverrides=[...new Set(body.permissionOverrides as string[])];
   }
   if(body.lgaId!==undefined){
    const nextLgaId=typeof body.lgaId==="string"&&body.lgaId.trim()?body.lgaId.trim():null;
