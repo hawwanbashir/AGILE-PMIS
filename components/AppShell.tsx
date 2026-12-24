@@ -88,7 +88,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return navigation.filter(([label, href]) => (!term || label.toLowerCase().includes(term) || href.toLowerCase().includes(term)) && href !== pathname).slice(0, 7);
   }, [search, pathname]);
   const user = session?.user;
-  const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());
+  const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
 
   // Authentication screens use a focused, standalone layout without programme navigation.
