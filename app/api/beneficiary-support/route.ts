@@ -26,7 +26,7 @@ export async function GET(request: Request) {
         AND (${supportType || null}::text IS NULL OR s."supportType"=${supportType || null})
       ORDER BY s."createdAt" DESC LIMIT 500
     `;
-    return NextResponse.json({ supportRecords: rows });
+    return NextResponse.json({ supportRecords: rows }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Beneficiary support GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve beneficiary support records." }, { status: 500 });
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       });
       return rows[0];
     });
-    return NextResponse.json({ supportRecord: result }, { status: 201 });
+    return NextResponse.json({ supportRecord: result }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Beneficiary not found." }, { status: 404 });
     if (error instanceof Error && error.message === "FORBIDDEN") return NextResponse.json({ error: "You cannot record support outside your assigned LGA." }, { status: 403 });
