@@ -34,6 +34,7 @@ export async function PATCH(request: Request, context: Context) {
     if (input.status !== VisitStatus.REVIEWED && input.status !== VisitStatus.REJECTED) {
       return NextResponse.json({ error: "Review status must be REVIEWED or REJECTED." }, { status: 400, headers: noStore });
     }
+    const reviewStatus = input.status as VisitStatus;
     const recommendations = typeof input.recommendations === "string" ? input.recommendations.trim() : "";
     if (recommendations.length > 10000) {
       return NextResponse.json({ error: "Review feedback must not exceed 10,000 characters." }, { status: 400, headers: noStore });
@@ -84,7 +85,7 @@ export async function PATCH(request: Request, context: Context) {
       if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The officer who submitted a monitoring visit cannot review their own submission." }, { status: 403, headers: noStore });
       return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409, headers: noStore });
     }
-    return NextResponse.json({ visit: result.visit });
+    return NextResponse.json({ visit: result.visit }, { headers: noStore });
   } catch (error) {
     console.error("Monitoring visit review error:", error);
     return NextResponse.json({ error: "Unable to review monitoring visit." }, { status: 500, headers: noStore });
