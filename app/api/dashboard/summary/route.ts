@@ -22,7 +22,17 @@ export async function GET() {
     const canReadBeneficiaries = hasPermission(user.role, "beneficiaries.read");
     const canReadMonitoring = hasPermission(user.role, "monitoring.read");
 
-    const [schools, projects, activeProjects, beneficiaries, pendingVisits] = await Promise.all([
+    const lgaWhere = stateWide
+      ? {}
+      : scopedLgaId === "__NO_ASSIGNED_LGA__"
+        ? { id: "__NO_ASSIGNED_LGA__" }
+        : { id: scopedLgaId };
+    const lgaCountSelect = {
+      ...(canReadSchools ? { schools: true } : {}),
+      ...(canReadProjects ? { projects: true } : {}),
+    };
+
+    const [schools, projects, activeProjects, beneficiaries, pendingVisits, projectStatusRows, lgaRows] = await Promise.all([
       canReadSchools ? prisma.school.count({ where: scopedSchoolWhere }) : Promise.resolve(null),
       canReadProjects ? prisma.project.count({ where: scopedProjectWhere }) : Promise.resolve(null),
       canReadProjects ? prisma.project.count({ where: { ...scopedProjectWhere, status: ProjectStatus.ONGOING } }) : Promise.resolve(null),
@@ -31,11 +41,35 @@ export async function GET() {
             .then(rows => Number(rows[0]?.count ?? 0))
         : Promise.resolve(null),
       canReadMonitoring ? prisma.monitoringVisit.count({ where: { ...scopedProjectWhere, status: VisitStatus.SUBMITTED } }) : Promise.resolve(null),
+      canReadProjects
+        ? prisma.project.groupBy({ by: ["status"], where: scopedProjectWhere, _count: { _all: true } })
+        : Promise.resolve([]),
+      canReadSchools || canReadProjects
+        ? prisma.lga.findMany({
+            where: lgaWhere,
+            orderBy: { name: "asc" },
+            select: {
+              name: true,
+              _count: { select: lgaCountSelect },
+            },
+          })
+        : Promise.resolve([]),
     ]);
+
+    const projectStatusCounts = Object.fromEntries(
+      projectStatusRows.map(row => [row.status, row._count._all]),
+    );
+    const lgaBreakdown = lgaRows.map(row => ({
+      name: row.name,
+      schools: canReadSchools ? row._count.schools : null,
+      projects: canReadProjects ? row._count.projects : null,
+    }));
 
     return NextResponse.json({
       scope: stateWide ? "state" : "assigned_lga",
       metrics: { schools, projects, activeProjects, beneficiaries, pendingVisits },
+      projectStatusCounts,
+      lgaBreakdown,
       generatedAt: new Date().toISOString(),
     }, { headers: noStore });
   } catch (error) {
