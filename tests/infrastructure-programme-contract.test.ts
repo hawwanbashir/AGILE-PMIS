@@ -10,7 +10,7 @@ test("Infrastructure progress is permission-checked, LGA-scoped and budget-bound
   assert.match(api, /authorizeApi\("projects\.read"\)/);
   assert.match(api, /authorizeApi\("projects\.manage"\)/);
   assert.match(api, /canAccessLga\(access\.user\.role, access\.user\.lgaId, project\.lgaId\)/);
-  assert.match(api, /progressPercent < 0 \|\| progressPercent > 100/);
+  assert.match(api, /progressPercent\s*<\s*0\s*\|\|\s*progressPercent\s*>\s*100/);
   assert.match(api, /expenditureToDate\.greaterThan\(ceiling\)/);
   assert.match(api, /INFRASTRUCTURE_PROGRESS_RECORDED/);
 });
@@ -66,13 +66,13 @@ test("Workplan creation and activity submission validate dates, progress, LGA sc
   assert.match(plan, /authorizeApi\("workplans\.read"\)/);
   assert.match(plan, /authorizeApi\("workplans\.manage"\)/);
   assert.match(plan, /\["ANNUAL", "STRATEGIC"\]/);
-  assert.match(plan, /startYear < 2000 \|\| endYear < startYear/);
+  assert.match(plan, /startYear\s*<\s*2000\s*\|\|\s*endYear\s*<\s*startYear/);
   assert.match(plan, /WORKPLAN_CREATED/);
   assert.match(activity, /authorizeApi\("workplans\.read"\)/);
   assert.match(activity, /authorizeApi\("workplans\.manage"\)/);
   assert.match(activity, /canAccessLga\(access\.user\.role,access\.user\.lgaId,lgaId\)/);
-  assert.match(activity, /physicalProgress<0\|\|physicalProgress>100/);
-  assert.match(activity, /endDate<startDate/);
+  assert.match(activity, /physicalProgress\s*<\s*0\s*\|\|\s*physicalProgress\s*>\s*100/);
+  assert.match(activity, /endDate\s*<\s*startDate/);
   assert.match(activity, /WORKPLAN_ACTIVITY_CREATED/);
 });
 
