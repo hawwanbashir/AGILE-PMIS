@@ -1,20 +1,8 @@
 import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { canAccessSchoolLga } from "@/lib/lga-authorization";
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
 
 export async function GET(request: Request) {
   const access = await authorizeApi("school_population.read");
@@ -47,7 +35,7 @@ export async function GET(request: Request) {
       },
     });
 
-    return NextResponse.json(population);
+    return NextResponse.json(population, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Population retrieval error:", error);
 
@@ -62,8 +50,11 @@ export async function POST(request: Request) {
   const access = await authorizeApi("school_population.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid school population object is required." }, { status: 400 });
 
+    const payload = body as Record<string, unknown>;
     const {
       schoolId,
       academicYearId,
@@ -79,9 +70,9 @@ export async function POST(request: Request) {
       waterAvailable = false,
       electricityAvailable = false,
       toiletsAvailable = false,
-    } = body;
+    } = payload;
 
-    if (!schoolId || !academicYearId) {
+    if (typeof schoolId !== "string" || !schoolId.trim() || typeof academicYearId !== "string" || !academicYearId.trim()) {
       return NextResponse.json(
         { error: "School and academic year are required." },
         { status: 400 }
@@ -102,10 +93,9 @@ export async function POST(request: Request) {
 
     if (
       numericValues.some(
-        (value) =>
-          !Number.isInteger(value) ||
-          value < 0
-      )
+        (value) => typeof value !== "number" || !Number.isSafeInteger(value) || value < 0
+      ) ||
+      [waterAvailable, electricityAvailable, toiletsAvailable].some(value => typeof value !== "boolean")
     ) {
       return NextResponse.json(
         { error: "All population figures must be non-negative whole numbers." },
@@ -114,11 +104,11 @@ export async function POST(request: Request) {
     }
 
     if (
-      functionalClassrooms + damagedClassrooms >
-      totalClassrooms
+      (functionalClassrooms as number) + (damagedClassrooms as number) > (totalClassrooms as number) ||
+      (qualifiedTeachers as number) + (unqualifiedTeachers as number) > (maleTeachers as number) + (femaleTeachers as number)
     ) {
       return NextResponse.json(
-        { error: "Functional and damaged classrooms cannot exceed total classrooms." },
+        { error: "Functional and damaged classrooms cannot exceed total classrooms, and qualified plus unqualified teachers cannot exceed total teachers." },
         { status: 400 }
       );
     }
@@ -147,8 +137,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const totalStudents = maleStudents + femaleStudents;
-    const totalTeachers = maleTeachers + femaleTeachers;
+    const totalStudents = (maleStudents as number) + (femaleStudents as number);
+    const totalTeachers = (maleTeachers as number) + (femaleTeachers as number);
 
     const population = await prisma.schoolPopulation.upsert({
       where: {
@@ -158,38 +148,38 @@ export async function POST(request: Request) {
         },
       },
       update: {
-        maleStudents,
-        femaleStudents,
+        maleStudents: maleStudents as number,
+        femaleStudents: femaleStudents as number,
         totalStudents,
-        maleTeachers,
-        femaleTeachers,
-        qualifiedTeachers,
-        unqualifiedTeachers,
+        maleTeachers: maleTeachers as number,
+        femaleTeachers: femaleTeachers as number,
+        qualifiedTeachers: qualifiedTeachers as number,
+        unqualifiedTeachers: unqualifiedTeachers as number,
         totalTeachers,
-        totalClassrooms,
-        functionalClassrooms,
-        damagedClassrooms,
-        waterAvailable,
-        electricityAvailable,
-        toiletsAvailable,
+        totalClassrooms: totalClassrooms as number,
+        functionalClassrooms: functionalClassrooms as number,
+        damagedClassrooms: damagedClassrooms as number,
+        waterAvailable: waterAvailable as boolean,
+        electricityAvailable: electricityAvailable as boolean,
+        toiletsAvailable: toiletsAvailable as boolean,
       },
       create: {
         schoolId,
         academicYearId,
-        maleStudents,
-        femaleStudents,
+        maleStudents: maleStudents as number,
+        femaleStudents: femaleStudents as number,
         totalStudents,
-        maleTeachers,
-        femaleTeachers,
-        qualifiedTeachers,
-        unqualifiedTeachers,
+        maleTeachers: maleTeachers as number,
+        femaleTeachers: femaleTeachers as number,
+        qualifiedTeachers: qualifiedTeachers as number,
+        unqualifiedTeachers: unqualifiedTeachers as number,
         totalTeachers,
-        totalClassrooms,
-        functionalClassrooms,
-        damagedClassrooms,
-        waterAvailable,
-        electricityAvailable,
-        toiletsAvailable,
+        totalClassrooms: totalClassrooms as number,
+        functionalClassrooms: functionalClassrooms as number,
+        damagedClassrooms: damagedClassrooms as number,
+        waterAvailable: waterAvailable as boolean,
+        electricityAvailable: electricityAvailable as boolean,
+        toiletsAvailable: toiletsAvailable as boolean,
       },
       include: {
         classEnrollments: true,
@@ -201,7 +191,7 @@ export async function POST(request: Request) {
         message: "School population saved successfully.",
         population,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
     console.error("Population saving error:", error);
