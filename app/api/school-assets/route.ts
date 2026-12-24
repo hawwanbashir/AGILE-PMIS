@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { canAccessSchoolLga, schoolLgaFilter } from "@/lib/lga-authorization";
+import { parseStrictDate } from "@/lib/date-validation";
 export async function GET(request: NextRequest) {
   const access = await authorizeApi("school_assets.read");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(assets);
+    return NextResponse.json(assets, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("GET school assets error:", error);
     return NextResponse.json(
@@ -55,8 +56,10 @@ export async function POST(request: NextRequest) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid asset payload." }, { status: 400 });
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "Invalid asset payload." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const text = (value: unknown, max = 500) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
     const {
@@ -104,8 +107,8 @@ export async function POST(request: NextRequest) {
     if (costText !== null && (costNumber === null || !Number.isFinite(costNumber) || costNumber < 0 || Math.abs(Math.round(costNumber * 100) - costNumber * 100) > 1e-7)) {
       return NextResponse.json({ error: "Acquisition cost must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     }
-    const parsedAcquisitionDate = acquisitionDate ? new Date(String(acquisitionDate)) : null;
-    if (parsedAcquisitionDate && Number.isNaN(parsedAcquisitionDate.getTime())) {
+    const parsedAcquisitionDate = acquisitionDate ? parseStrictDate(acquisitionDate) : null;
+    if (acquisitionDate && !parsedAcquisitionDate) {
       return NextResponse.json({ error: "Acquisition date is invalid." }, { status: 400 });
     }
 
@@ -151,7 +154,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(asset, { status: 201 });
+    return NextResponse.json(asset, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("POST school asset error:", error);
 
