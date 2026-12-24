@@ -27,3 +27,12 @@ test("role and LGA assignment controls are only rendered for Super Admin", () =>
 test("Super Admin cannot change their own system role", () => {
   assert.match(api, /id===access\.user\.id&&body\.role!==undefined/);
 });
+
+test("module permissions are persisted, enforced and assignable only by Super Admin", () => {
+  const schema = readFileSync(resolve(process.cwd(), "prisma/schema.prisma"), "utf8");
+  const authorization = readFileSync(resolve(process.cwd(), "lib/api-authorization.ts"), "utf8");
+  assert.match(schema, /permissionOverrides\s+String\[\]/);
+  assert.match(api, /body\.permissionOverrides!==undefined/);
+  assert.match(api, /Only a Super Admin can assign module permissions/);
+  assert.match(authorization, /hasUserOverride/);
+});
