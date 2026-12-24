@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     let expenditureToDate: Prisma.Decimal | null = null;
     if (body.expenditureToDate !== undefined && body.expenditureToDate !== null && body.expenditureToDate !== "") {
       const value = body.expenditureToDate;
-      if ((typeof value !== "number" && typeof value !== "string") || !/^\\d+(\\.\\d{1,2})?$/.test(String(value)) || !Number.isFinite(Number(value))) {
+      if ((typeof value !== "number" && typeof value !== "string") || !/^[0-9]+(\.[0-9]{1,2})?$/.test(String(value)) || !Number.isFinite(Number(value))) {
         return NextResponse.json({ error: "Cumulative expenditure must be a non-negative amount with no more than two decimal places." }, { status: 400 });
       }
       expenditureToDate = new Prisma.Decimal(String(value));
