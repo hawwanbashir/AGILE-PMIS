@@ -28,7 +28,7 @@ export async function GET(request: Request) {
         AND (${search || null}::text IS NULL OR concat_ws(' ', h."householdCode", h."headName", h."phone", h."community") ILIKE '%' || ${search || null} || '%')
       ORDER BY h."createdAt" DESC LIMIT 500
     `;
-    return NextResponse.json({ households });
+    return NextResponse.json({ households }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Household GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve household records." }, { status: 500 });
@@ -39,7 +39,10 @@ export async function POST(request: Request) {
   const access = await authorizeApi("beneficiaries.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "A valid household object is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const householdCode = clean(body.householdCode, 40).toUpperCase();
     const headName = clean(body.headName, 120);
     const lgaId = clean(body.lgaId, 80);
@@ -47,6 +50,9 @@ export async function POST(request: Request) {
     if (!householdCode || !headName || !lgaId) {
       return NextResponse.json({ error: "Household code, household head and LGA are required." }, { status: 400 });
     }
+    const incomeInput = body.monthlyIncome === "" || body.monthlyIncome == null ? null : body.monthlyIncome;
+    const monthlyIncome = incomeInput === null ? null : typeof incomeInput === "number" || typeof incomeInput === "string" ? Number(incomeInput) : NaN;
+    if (monthlyIncome !== null && (!Number.isFinite(monthlyIncome) || monthlyIncome < 0 || !/^\d+(?:\.\d{1,2})?$/.test(String(incomeInput).trim()))) return NextResponse.json({ error: "Monthly income must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     if (!Number.isInteger(householdSize) || householdSize < 1 || householdSize > 100) {
       return NextResponse.json({ error: "Household size must be between 1 and 100." }, { status: 400 });
     }
@@ -64,7 +70,7 @@ export async function POST(request: Request) {
         VALUES (${id}, ${householdCode}, ${headName}, ${clean(body.phone, 30) || null},
           ${householdSize}, ${clean(body.ward, 100) || null}, ${clean(body.community, 100) || null},
           ${clean(body.address, 240) || null},
-          ${body.monthlyIncome === "" || body.monthlyIncome == null ? null : Number(body.monthlyIncome)},
+          ${monthlyIncome},
           ${clean(body.livelihood, 100) || null}, ${clean(body.vulnerabilityNotes, 500) || null},
           ${lgaId}, ${access.user.id}, NOW(), NOW())
         RETURNING "id", "householdCode", "headName", "householdSize", "lgaId", "createdAt"
@@ -75,7 +81,7 @@ export async function POST(request: Request) {
       }});
       return rows[0];
     });
-    return NextResponse.json({ household: created }, { status: 201 });
+    return NextResponse.json({ household: created }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof Error && error.message === "INVALID_LGA") {
       return NextResponse.json({ error: "The selected LGA was not found." }, { status: 400 });
