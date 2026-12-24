@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 const navigation = [
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/", label: "School data" },
   { href: "/schools", label: "Schools" },
   { href: "/school-analytics", label: "Analytics" },
