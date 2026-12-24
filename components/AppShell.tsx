@@ -19,6 +19,7 @@ const moduleGroups: NavigationGroup[] = [
     ["Maintenance & repairs", "/infrastructure/maintenance", "⚒"],
     ["Infrastructure performance", "/infrastructure/performance", "▧"],
     ["Facility assessments", "/facility-assessments", "⌂"],
+    ["School asset register", "/school-assets", "▣"],
     ["Asset stocktake", "/school-assets/stocktakes", "✓"],
     ["Asset inspections", "/school-assets/inspections", "✓"],
     ["Asset lifecycle", "/school-assets/lifecycle", "↻"],
