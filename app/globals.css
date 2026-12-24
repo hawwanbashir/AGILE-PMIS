@@ -86,3 +86,152 @@ button { cursor: pointer; }
 .lga-loading{padding:20px;color:#748397;font-size:12px}
 @media(max-width:1050px){.dashboard-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.actions-panel{grid-row:auto}.lga-panel{grid-column:span 2}}
 @media(max-width:680px){.dashboard-panels{grid-template-columns:1fr}.lga-panel{grid-column:span 1}.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lga-table th,.lga-table td{padding:8px;font-size:11px}}
+
+
+/* Shared AGILEMIS module workspace theme — aligned with Programme Overview */
+:root {
+  --agile-green: #078a50;
+  --agile-green-strong: #08a957;
+  --agile-green-soft: #e9f8ef;
+  --agile-navy: #082746;
+  --agile-blue: #1769d2;
+  --agile-ink: #172337;
+  --agile-muted: #6d7b8e;
+  --agile-border: #dfe6ee;
+  --agile-surface: #ffffff;
+  --agile-canvas: #f1f5fb;
+}
+.agile-content { background: #f1f5fb; }
+.agile-content > main:not(.programme-dashboard) {
+  width: 100%;
+  min-height: calc(100vh - 62px);
+  max-width: none;
+  margin: 0;
+  padding: 26px clamp(16px, 2.2vw, 34px) 40px;
+  color: var(--agile-ink);
+  background: #f1f5fb;
+}
+.agile-content > main:not(.programme-dashboard) > div {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.agile-content > main:not(.programme-dashboard) header,
+.agile-content > main:not(.programme-dashboard) > div > header {
+  margin-bottom: 20px;
+}
+.agile-content > main:not(.programme-dashboard) h1 {
+  color: #101a2b;
+  font-size: clamp(25px, 2vw, 31px);
+  font-weight: 850;
+  letter-spacing: -.65px;
+  line-height: 1.2;
+}
+.agile-content > main:not(.programme-dashboard) h2,
+.agile-content > main:not(.programme-dashboard) h3 {
+  color: #172337;
+  font-weight: 800;
+  letter-spacing: -.2px;
+}
+.agile-content > main:not(.programme-dashboard) header > p:first-child,
+.agile-content > main:not(.programme-dashboard) > div > header > p:first-child {
+  color: #07824c;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+.agile-content > main:not(.programme-dashboard) header > p:not(:first-child),
+.agile-content > main:not(.programme-dashboard) > div > header > p:not(:first-child) {
+  color: #667487;
+}
+.agile-content > main:not(.programme-dashboard) section,
+.agile-content > main:not(.programme-dashboard) form.rounded-xl,
+.agile-content > main:not(.programme-dashboard) article.rounded-lg {
+  border-color: var(--agile-border);
+  border-radius: 13px;
+  background: var(--agile-surface);
+  box-shadow: 0 2px 5px rgba(18,40,64,.045);
+}
+.agile-content > main:not(.programme-dashboard) input:not([type="checkbox"]):not([type="radio"]),
+.agile-content > main:not(.programme-dashboard) select,
+.agile-content > main:not(.programme-dashboard) textarea {
+  min-height: 41px;
+  border: 1px solid #cfd9e4;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #172b42;
+  box-shadow: none;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.agile-content > main:not(.programme-dashboard) textarea { min-height: 92px; }
+.agile-content > main:not(.programme-dashboard) input:focus,
+.agile-content > main:not(.programme-dashboard) select:focus,
+.agile-content > main:not(.programme-dashboard) textarea:focus {
+  border-color: #0a9b5a;
+  box-shadow: 0 0 0 3px rgba(8,169,87,.12);
+}
+.agile-content > main:not(.programme-dashboard) button:not(:disabled) {
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+}
+.agile-content > main:not(.programme-dashboard) button.bg-blue-700,
+.agile-content > main:not(.programme-dashboard) button.bg-blue-800,
+.agile-content > main:not(.programme-dashboard) button.bg-indigo-700,
+.agile-content > main:not(.programme-dashboard) button.bg-slate-900 {
+  border: 1px solid #087b4e;
+  border-radius: 9px;
+  background: #078a50;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(7,138,80,.14);
+}
+.agile-content > main:not(.programme-dashboard) button.bg-blue-700:hover,
+.agile-content > main:not(.programme-dashboard) button.bg-blue-800:hover,
+.agile-content > main:not(.programme-dashboard) button.bg-indigo-700:hover,
+.agile-content > main:not(.programme-dashboard) button.bg-slate-900:hover {
+  background: #066b41;
+  box-shadow: 0 4px 10px rgba(7,107,65,.18);
+}
+.agile-content > main:not(.programme-dashboard) button.border,
+.agile-content > main:not(.programme-dashboard) button.border-slate-200,
+.agile-content > main:not(.programme-dashboard) button.border-slate-300 {
+  border-color: #d5e0e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #24415c;
+}
+.agile-content > main:not(.programme-dashboard) button:disabled { cursor: not-allowed; opacity: .55; }
+.agile-content > main:not(.programme-dashboard) table { border-collapse: separate; border-spacing: 0; color: #26384d; }
+.agile-content > main:not(.programme-dashboard) thead,
+.agile-content > main:not(.programme-dashboard) thead tr {
+  background: #edf3f8;
+  color: #42556b;
+}
+.agile-content > main:not(.programme-dashboard) th {
+  color: #40536a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+}
+.agile-content > main:not(.programme-dashboard) td { border-color: #e7edf3; }
+.agile-content > main:not(.programme-dashboard) tbody tr:hover { background: #f7fbf9; }
+.agile-content > main:not(.programme-dashboard) a:not([class]) { color: #087e49; }
+.agile-content > main:not(.programme-dashboard) [role="alert"] {
+  border: 1px solid #f2c9c5;
+  border-radius: 9px;
+  background: #fff4f2;
+  color: #a12e25;
+}
+.agile-content > main:not(.programme-dashboard) [role="status"] {
+  border: 1px solid #bce7ce;
+  border-radius: 9px;
+  background: #edf9f1;
+  color: #086b40;
+}
+@media (max-width: 760px) {
+  .agile-content > main:not(.programme-dashboard) { padding: 20px 13px 30px; }
+  .agile-content > main:not(.programme-dashboard) h1 { font-size: 25px; }
+  .agile-content > main:not(.programme-dashboard) section { padding: 16px; }
+  .agile-content > main:not(.programme-dashboard) table { font-size: 12px; }
+}
