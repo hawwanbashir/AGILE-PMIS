@@ -8,8 +8,10 @@ type NavigationLink = readonly [label: string, href: string, icon: string];
 type NavigationGroup = { title: string; icon: string; links: NavigationLink[] };
 
 const moduleGroups: NavigationGroup[] = [
-  { title: "Programme Management", icon: "▣", links: [
+  { title: "Overview", icon: "⌂", links: [
     ["Programme overview", "/dashboard", "⌂"],
+  ] },
+  { title: "Programme Management", icon: "▣", links: [
     ["Projects", "/projects", "▱"],
     ["Workplans & activities", "/workplans", "▤"],
   ] },
@@ -45,9 +47,13 @@ const moduleGroups: NavigationGroup[] = [
     ["Procurement operations", "/procurement", "🛒"],
     ["Goods receipt & asset registration", "/procurement/asset-registrations", "▣"],
   ] },
-  { title: "Beneficiary, GRM & Safeguarding", icon: "♙", links: [
+  { title: "Beneficiary Management", icon: "♙", links: [
     ["Beneficiary management", "/beneficiaries", "♙"],
-    ["Grievance Redress Mechanism", "/grm", "⚑"],
+  ] },
+  { title: "Grievance Redress Mechanism (GRM)", icon: "⚑", links: [
+    ["GRM management & reporting", "/grm", "⚑"],
+  ] },
+  { title: "Safeguarding Management", icon: "⛨", links: [
     ["Safeguarding cases & follow-ups", "/safeguarding", "⛨"],
   ] },
   { title: "Administration", icon: "⚙", links: [
@@ -94,7 +100,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
 
   // Authentication screens use a focused, standalone layout without programme navigation.
-  if (pathname === "/login" || pathname === "/dashboard") return <>{children}</>;
+  if (pathname === "/login") return <>{children}</>;
 
   return (
     <div className="agile-shell">
