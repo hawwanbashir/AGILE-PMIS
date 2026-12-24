@@ -4,33 +4,51 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-const navigation = [
-  ["Overview", "/dashboard", "⌂"],
-  ["School data", "/", "▤"],
-  ["Schools", "/schools", "◇"],
-  ["School analytics", "/school-analytics", "▥"],
-  ["School population", "/school-population", "♙"],
-  ["Classes", "/school-classes", "▦"],
-  ["Academic years", "/academic-years", "▣"],
-  ["Projects", "/projects", "▱"],
-  ["Workplans", "/workplans", "▤"],
-  ["Monitoring", "/monitoring", "⌁"],
-  ["Infrastructure", "/infrastructure", "▥"],
-  ["Inspections", "/infrastructure/inspections", "✓"],
-  ["Infrastructure reports", "/infrastructure/performance", "▧"],
-  ["Facility assessments", "/facility-assessments", "⌂"],
-  ["Maintenance", "/infrastructure/maintenance", "⚒"],
-  ["M&E indicators", "/indicators", "▥"],
-  ["M&E performance", "/indicators/performance", "↗"],
-  ["Finance", "/finance", "▣"],
-  ["Treasury", "/finance/treasury", "▤"],
-  ["Procurement", "/procurement", "🛒"],
-  ["Assets", "/school-assets", "▣"],
-  ["Asset stocktake", "/school-assets/stocktakes", "✓"],
-  ["Beneficiary management", "/beneficiaries", "♙"],
-  ["Safeguarding", "/safeguarding", "⛨"],
-  ["User management", "/users", "♧"],
+const moduleGroups = [
+  { title: "Programme Management", icon: "▣", links: [
+    ["Programme overview", "/dashboard", "⌂"],
+    ["School data", "/", "▤"],
+    ["Projects", "/projects", "▱"],
+    ["Workplans & activities", "/workplans", "▤"],
+    ["Monitoring visits", "/monitoring", "⌁"],
+  ] },
+  { title: "Infrastructure Management", icon: "⚒", links: [
+    ["Infrastructure", "/infrastructure", "▥"],
+    ["Construction & rehabilitation", "/infrastructure", "▱"],
+    ["School facilities & assets", "/school-assets", "▣"],
+    ["Infrastructure inspections", "/infrastructure/inspections", "✓"],
+    ["Maintenance & repairs", "/infrastructure/maintenance", "⚒"],
+    ["Infrastructure performance", "/infrastructure/performance", "▧"],
+    ["Facility assessments", "/facility-assessments", "⌂"],
+    ["Asset stocktake", "/school-assets/stocktakes", "✓"],
+  ] },
+  { title: "School & Education Management", icon: "◇", links: [
+    ["School registration", "/schools", "◇"],
+    ["School analytics", "/school-analytics", "▥"],
+    ["School population", "/school-population", "♙"],
+    ["Class enrolment", "/school-classes", "▦"],
+    ["Academic years", "/academic-years", "▣"],
+  ] },
+  { title: "Monitoring & Evaluation", icon: "↗", links: [
+    ["Monitoring observations", "/monitoring", "⌁"],
+    ["M&E indicators & targets", "/indicators", "▥"],
+    ["M&E performance", "/indicators/performance", "↗"],
+  ] },
+  { title: "Finance & Procurement", icon: "▤", links: [
+    ["Finance operations", "/finance", "▣"],
+    ["Treasury & payments", "/finance/treasury", "▤"],
+    ["Procurement operations", "/procurement", "🛒"],
+  ] },
+  { title: "Beneficiary & Safeguarding", icon: "♙", links: [
+    ["Beneficiary management", "/beneficiaries", "♙"],
+    ["Safeguarding cases & follow-ups", "/safeguarding", "⛨"],
+  ] },
+  { title: "Administration", icon: "⚙", links: [
+    ["User management", "/users", "♧"],
+  ] },
 ] as const;
+
+const navigation = moduleGroups.flatMap(group => group.links);
 
 type Session = { user?: { fullName?: string; role?: string; email?: string } };
 
@@ -66,6 +84,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [search, pathname]);
   const user = session?.user;
   const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());
+  const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
 
   // Authentication screens use a focused, standalone layout without programme navigation.
   if (pathname === "/login") return <>{children}</>;
@@ -80,21 +99,31 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <b>Zamfara State</b>
         </Link>
         <nav aria-label="Programme modules" className="agile-side-nav">
-          {navigation.map(([label, href, icon]) => (
-            <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={pathname === href ? "page" : undefined} className={pathname === href ? "agile-nav-active" : ""}>
-              <span aria-hidden="true">{icon}</span>{label}
-            </Link>
-          ))}
+          {moduleGroups.map(group => {
+            const active = group.links.some(([, href]) => pathname === href || (href !== "/" && pathname.startsWith(href + "/")));
+            return (
+              <details key={group.title} className="agile-nav-group" open={active}>
+                <summary><span aria-hidden="true">{group.icon}</span><span>{group.title}</span><span className="agile-nav-chevron" aria-hidden="true">⌄</span></summary>
+                <div className="agile-nav-group-links">
+                  {group.links.map(([label, href, icon]) => (
+                    <Link key={label} href={href} onClick={() => setOpen(false)} aria-current={pathname === href ? "page" : undefined} className={pathname === href ? "agile-nav-active" : ""}>
+                      <span aria-hidden="true">{icon}</span>{label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            );
+          })}
         </nav>
       </aside>
       {open && <button aria-label="Close navigation" className="agile-scrim" onClick={() => setOpen(false)} />}
       <div className="agile-main">
         <header className="agile-topbar">
           <button className="agile-menu-button" aria-label="Toggle navigation" onClick={() => setOpen(v => !v)}>☰</button>
-          <div className="agile-crumb"><b>AGILEMIS</b><span>/</span> {navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace"}</div>
+          <div className="agile-crumb"><b>AGILEMIS</b><span>/</span> {currentPage}</div>
           <div className="agile-search-wrap">
             <div className="agile-search"><span>⌕</span><input id="agile-global-search" aria-label="Search programme modules" value={search} onFocus={() => setSearchOpen(true)} onChange={e => { setSearch(e.target.value); setSearchOpen(true); }} placeholder="Search programme modules..." /><kbd>Ctrl + K</kbd></div>
-            {searchOpen && <div className="agile-search-results">{results.length ? results.map(([label, href, icon]) => <Link key={href} href={href} onClick={() => { setSearch(""); setSearchOpen(false); }}><span>{icon}</span>{label}<i>↗</i></Link>) : <p>No matching module found.</p>}<button type="button" onClick={() => {setSearch("");setSearchOpen(false);}}>Close search</button></div>}
+            {searchOpen && <div className="agile-search-results">{results.length ? results.map(([label, href, icon]) => <Link key={href + label} href={href} onClick={() => { setSearch(""); setSearchOpen(false); }}><span>{icon}</span>{label}<i>↗</i></Link>) : <p>No matching module found.</p>}<button type="button" onClick={() => {setSearch("");setSearchOpen(false);}}>Close search</button></div>}
           </div>
           <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span></div>
         </header>
