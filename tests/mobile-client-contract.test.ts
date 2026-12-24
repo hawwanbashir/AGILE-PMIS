@@ -15,22 +15,22 @@ test("mobile authentication API exposes the expected secure session lifecycle", 
   assert.match(login, /createHash\("sha256"\)/);
   assert.match(login, /MAX_ACTIVE_DEVICES = 5/);
   assert.match(login, /expiresAt/);
-  assert.match(profile, /authorizeApi\("dashboard\\.read"\)/);
+  assert.match(profile, /authorizeApi\("dashboard\.read"\)/);
   assert.match(logout, /parseMobileBearerToken/);
-  assert.match(logout, /revokedAt:\\s*new Date\(\)/);
+  assert.match(logout, /revokedAt:\s*new Date\(\)/);
 });
 
 test("mobile session listing and revocation are owner-scoped and redact errors", () => {
   const sessions = source("app/api/mobile/auth/sessions/route.ts");
 
-  assert.match(sessions, /authorizeApi\("dashboard\\.read"\)/);
-  assert.match(sessions, /userId:\\s*access\\.user\\.id/);
-  assert.match(sessions, /revokedAt:\\s*null/);
+  assert.match(sessions, /authorizeApi\("dashboard\.read"\)/);
+  assert.match(sessions, /userId:\s*access\.user\.id/);
+  assert.match(sessions, /revokedAt:\s*null/);
   assert.match(sessions, /tokenHash === currentTokenHash/);
-  assert.match(sessions, /\\(\\{\\s*tokenHash,\\s*\\.\\.\\.session\\s*\\}\\)/);
+  assert.match(sessions, /\(\{\s*tokenHash,\s*\.\.\.session\s*\}\)/);
   assert.match(sessions, /MOBILE_ACCESS_TOKEN_REVOKED/);
   assert.match(sessions, /Cache-Control.*no-store/);
-  assert.doesNotMatch(sessions, /console\\.error\([^)]*,\\s*error\\)/);
+  assert.doesNotMatch(sessions, /console\.error\([^)]*,\s*error\)/);
 });
 
 test("mobile field APIs retain their role and LGA authorization boundaries", () => {
@@ -38,14 +38,14 @@ test("mobile field APIs retain their role and LGA authorization boundaries", () 
   const assets = source("app/api/school-assets/route.ts");
   const inspections = source("app/api/school-assets/inspections/route.ts");
 
-  assert.match(visits, /authorizeApi\("monitoring\\.read"\)/);
-  assert.match(visits, /authorizeApi\("monitoring\\.submit"\)/);
+  assert.match(visits, /authorizeApi\("monitoring\.read"\)/);
+  assert.match(visits, /authorizeApi\("monitoring\.submit"\)/);
   assert.match(visits, /canAccessLga\(/);
-  assert.match(assets, /authorizeApi\("school_assets\\.read"\)/);
-  assert.match(assets, /authorizeApi\("school_assets\\.manage"\)/);
-  assert.match(assets, /schoolLgaFilter\(access\\.user\)/);
-  assert.match(inspections, /authorizeApi\("school_assets\\.read"\)/);
-  assert.match(inspections, /authorizeApi\("school_assets\\.manage"\)/);
+  assert.match(assets, /authorizeApi\("school_assets\.read"\)/);
+  assert.match(assets, /authorizeApi\("school_assets\.manage"\)/);
+  assert.match(assets, /schoolLgaFilter\(access\.user\)/);
+  assert.match(inspections, /authorizeApi\("school_assets\.read"\)/);
+  assert.match(inspections, /authorizeApi\("school_assets\.manage"\)/);
   assert.match(inspections, /canAccessSchoolLga\(/);
 });
 
@@ -66,7 +66,7 @@ test("mobile client uses HTTPS, secure token storage and supported field endpoin
     "/api/school-assets",
     "/api/school-assets/inspections",
   ]) {
-    assert.ok(app.includes(endpoint), `Mobile client is missing the ${endpoint} API contract.`);
+    assert.ok(app.includes(endpoint), \`Mobile client is missing the \${endpoint} API contract.\`);
   }
   assert.doesNotMatch(app, /AsyncStorage|localStorage|sqlite/i);
 });
