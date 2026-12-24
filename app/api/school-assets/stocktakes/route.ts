@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga, isStateWideRole } from "@/lib/lga-authorization";
@@ -27,10 +26,10 @@ export async function GET(request: NextRequest) {
       take: 200,
     });
     const visible = stocktakes.filter(s => canAccessLga(access.user.role, access.user.lgaId, s.lgaId));
-    return NextResponse.json(id ? visible[0] ?? null : visible);
+    return NextResponse.json(id ? visible[0] ?? null : visible, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("GET asset stocktakes error:", error);
-    return NextResponse.json({ error: "Unable to retrieve asset stocktakes." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to retrieve asset stocktakes." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 
@@ -38,8 +37,10 @@ export async function POST(request: NextRequest) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid stocktake payload." }, { status: 400 });
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "Invalid stocktake payload." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const lgaId = clean(body.lgaId, 80), title = clean(body.title, 180);
     if (!lgaId || !title) return NextResponse.json({ error: "A title and LGA are required." }, { status: 400 });
     if (!canAccessLga(access.user.role, access.user.lgaId, lgaId)) return NextResponse.json({ error: "You cannot create a stocktake outside your assigned LGA." }, { status: 403 });
@@ -48,19 +49,22 @@ export async function POST(request: NextRequest) {
     const assets = await prisma.schoolAsset.findMany({ where: { school: { lgaId } }, select: { id: true, quantity: true } });
     if (!assets.length) return NextResponse.json({ error: "No registered school assets were found in this LGA." }, { status: 409 });
     const reference = "STK-" + Date.now().toString(36).toUpperCase();
-    const stocktake = await prisma.schoolAssetStocktake.create({
+    const stocktake = await prisma.$transaction(async tx => {
+      const created = await tx.schoolAssetStocktake.create({
       data: {
         reference, title, lgaId, notes: clean(body.notes, 2000) || null, createdById: access.user.id,
         status: "IN_PROGRESS",
         lines: { create: assets.map(asset => ({ assetId: asset.id, expectedQuantity: asset.quantity })) },
       },
       include: { lga: { select: { id: true, name: true } }, lines: true },
+      });
+      await tx.auditLog.create({ data: { userId: access.user.id, action: "SCHOOL_ASSET_STOCKTAKE_CREATED", entity: "SchoolAssetStocktake", entityId: created.id, details: { reference, lgaId, assetLines: assets.length } } });
+      return created;
     });
-    await prisma.auditLog.create({ data: { userId: access.user.id, action: "SCHOOL_ASSET_STOCKTAKE_CREATED", entity: "SchoolAssetStocktake", entityId: stocktake.id, details: { reference, lgaId, assetLines: assets.length } } });
-    return NextResponse.json(stocktake, { status: 201 });
+    return NextResponse.json(stocktake, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("POST asset stocktake error:", error);
-    return NextResponse.json({ error: "Unable to create asset stocktake." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to create asset stocktake." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 
@@ -68,8 +72,10 @@ export async function PATCH(request: NextRequest) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid stocktake action." }, { status: 400 });
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } }); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "Invalid stocktake action." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const stocktakeId = clean(body.stocktakeId, 80), action = clean(body.action, 30);
     if (!stocktakeId) return NextResponse.json({ error: "Stocktake ID is required." }, { status: 400 });
     const result = await prisma.$transaction(async tx => {
@@ -97,10 +103,10 @@ export async function PATCH(request: NextRequest) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "SCHOOL_ASSET_STOCKTAKE_" + action, entity: "SchoolAssetStocktake", entityId: stocktakeId, details: { action } } });
       return { ok: true as const };
     });
-    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status });
-    return NextResponse.json({ success: true });
+    if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.status, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("PATCH asset stocktake error:", error);
-    return NextResponse.json({ error: "Unable to update asset stocktake." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to update asset stocktake." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
