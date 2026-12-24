@@ -23,14 +23,16 @@ export async function GET(request: Request) {
   if (status && !Object.values(GrievanceStatus).includes(status as GrievanceStatus)) return NextResponse.json({ error: "Invalid status filter." }, { status: 400, headers: noStore });
   try {
     const where = { ...(lgaId ? { lgaId } : {}), ...(status ? { status: status as GrievanceStatus } : {}), ...(category ? { category } : {}) };
-    const [grievances, total, overdue, statusRows, categoryRows] = await Promise.all([
+    const [grievances, total, overdue, resolved, open, statusRows, categoryRows] = await Promise.all([
       prisma.grievance.findMany({ where, orderBy: { receivedAt: "desc" }, take: 500, select: { id: true, reference: true, category: true, channel: true, priority: true, status: true, lgaId: true, lga: { select: { name: true } }, summary: true, isAnonymous: true, receivedAt: true, responseDueAt: true, resolvedAt: true, resolutionNote: true, assignedTo: { select: { id: true, fullName: true } }, actions: { orderBy: { createdAt: "desc" }, take: 10, select: { id: true, actionType: true, note: true, createdAt: true, actor: { select: { fullName: true } } } } } }),
       prisma.grievance.count({ where }),
       prisma.grievance.count({ where: { ...where, responseDueAt: { lt: new Date() }, status: { notIn: [GrievanceStatus.RESOLVED, GrievanceStatus.CLOSED] } } }),
+      prisma.grievance.count({ where: { ...where, status: GrievanceStatus.RESOLVED } }),
+      prisma.grievance.count({ where: { ...where, status: { notIn: [GrievanceStatus.RESOLVED, GrievanceStatus.CLOSED] } } }),
       prisma.grievance.groupBy({ by: ["status"], where, _count: { _all: true } }),
       prisma.grievance.groupBy({ by: ["category"], where, _count: { _all: true } }),
     ]);
-    return NextResponse.json({ grievances, report: { total, overdue, byStatus: statusRows.map(x => ({ status: x.status, count: x._count._all })), byCategory: categoryRows.map(x => ({ category: x.category, count: x._count._all })) } }, { headers: noStore });
+    return NextResponse.json({ grievances, report: { total, overdue, resolved, open, byStatus: statusRows.map(x => ({ status: x.status, count: x._count._all })), byCategory: categoryRows.map(x => ({ category: x.category, count: x._count._all })) } }, { headers: noStore });
   } catch {
     console.error("GRM records retrieval failed.");
     return NextResponse.json({ error: "Unable to retrieve GRM records." }, { status: 500, headers: noStore });
