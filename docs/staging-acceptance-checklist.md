@@ -64,8 +64,11 @@ Test with representative accounts for Super Admin, State Coordinator, Project Ma
 - [ ] Confirm journal posting and reversal are restricted to authorized state-level approvers and self-approval is blocked.
 - [ ] Register a bank account and prepare a reconciliation.
 - [ ] Confirm a reconciliation with a remaining difference cannot be marked reconciled.
-- [ ] Create a procurement requisition, evaluate/select a quotation, create/activate a contract and record goods receipts.
-- [ ] Confirm goods cannot be received against an inactive contract and procurement asset registration is traceable.
+- [ ] Create a procurement requisition and collect supplier quotations against the approved requisition.
+- [ ] Require each completed quotation evaluation to include a 0–100 score and written justification; verify the selected award is auditable.
+- [ ] Confirm only an authorized state-level approver can create a contract for the selected evaluated supplier, with the contract amount matching the selected quotation.
+- [ ] Activate the contract and record goods receipts using whole-number quantities; confirm cumulative receipts cannot exceed the requisition quantity.
+- [ ] Confirm goods cannot be received against an inactive contract and accepted/partial receipts can be registered once as school assets only in the matching LGA.
 
 ## 6. Beneficiary and safeguarding controls
 
