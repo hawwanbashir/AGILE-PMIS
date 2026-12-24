@@ -43,5 +43,8 @@ test("procurement-to-asset registration is exposed as a separate workflow and do
   const dashboard = source("app/dashboard/dashboard-client.tsx");
   assert.match(page, /Goods receipt to school asset registration/);
   assert.match(page, /Register accepted goods/);
+  const procurementPage = source("app/procurement/page.tsx");
+  assert.match(procurementPage, /Quantity received<input required type="number" min="1" step="1"/);
+  assert.doesNotMatch(procurementPage, /Quantity received<input required type="number" min="0\.01" step="0\.01"/);
   assert.doesNotMatch(dashboard, /financeSummary|procurementSummary|financeTotals|procurementTotals/i);
 });
