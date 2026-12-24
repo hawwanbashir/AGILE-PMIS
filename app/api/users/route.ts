@@ -23,6 +23,7 @@ export async function GET() {
 export async function POST(request:Request) {
  const access=await authorizeApi("users.manage");
  if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
+ if(access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can create officer accounts and assign system roles."},{status:403});
  try {
   const body=await request.json();
   const fullName=typeof body.fullName==="string"?body.fullName.trim():"";
