@@ -44,6 +44,10 @@ model User {
   stocktakesCreated SchoolAssetStocktake[] @relation("StocktakeCreator")
   stocktakesReviewed SchoolAssetStocktake[] @relation("StocktakeReviewer")
   mobileAccessTokens MobileAccessToken[]
+  grievancesSubmitted Grievance[] @relation("GrievanceSubmitter")
+  grievancesAssigned Grievance[] @relation("GrievanceAssignee")
+  grievancesResolved Grievance[] @relation("GrievanceResolver")
+  grievanceActions GrievanceAction[]
 }
 
 model Lga {
@@ -56,6 +60,7 @@ model Lga {
   assetStocktakes SchoolAssetStocktake[]
   users     User[]
   budgetAllocations BudgetAllocation[]
+  grievances Grievance[]
 }
 
 model School {
@@ -760,4 +765,63 @@ model MobileAccessToken {
 
   @@index([userId, expiresAt])
   @@index([revokedAt, expiresAt])
+}
+
+
+enum GrievanceStatus {
+  RECEIVED
+  ACKNOWLEDGED
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  RESOLVED
+  CLOSED
+  REFERRED
+}
+
+enum GrievancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Grievance {
+  id              String @id @default(cuid())
+  reference       String @unique
+  category        String
+  channel         String
+  priority        GrievancePriority @default(MEDIUM)
+  status          GrievanceStatus @default(RECEIVED)
+  lgaId           String
+  summary         String
+  isAnonymous     Boolean @default(false)
+  receivedAt      DateTime @default(now())
+  responseDueAt   DateTime?
+  resolvedAt      DateTime?
+  resolutionNote  String?
+  submittedById   String
+  assignedToId    String?
+  resolvedById    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lga             Lga @relation(fields: [lgaId], references: [id], onDelete: Restrict)
+  submittedBy     User @relation("GrievanceSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  assignedTo      User? @relation("GrievanceAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolvedBy      User? @relation("GrievanceResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  actions         GrievanceAction[]
+  @@index([lgaId, status, receivedAt])
+  @@index([status, responseDueAt])
+  @@index([category, receivedAt])
+}
+
+model GrievanceAction {
+  id          String @id @default(cuid())
+  grievanceId String
+  actionType  String
+  note        String
+  actorId     String
+  createdAt   DateTime @default(now())
+  grievance   Grievance @relation(fields: [grievanceId], references: [id], onDelete: Cascade)
+  actor       User @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([grievanceId, createdAt])
 }
