@@ -32,10 +32,11 @@ export async function GET() {
       canReadSchools ? prisma.school.count({ where: scopedSchoolWhere }) : Promise.resolve(null),
       canReadProjects ? prisma.project.count({ where: scopedProjectWhere }) : Promise.resolve(null),
       canReadProjects ? prisma.project.count({ where: { ...scopedProjectWhere, status: ProjectStatus.ONGOING } }) : Promise.resolve(null),
-      canReadBeneficiaries
-        ? prisma.$queryRaw<Array<{ count: bigint }>>`SELECT COUNT(*)::bigint AS count FROM "Beneficiary" WHERE (${scopedLgaId}::text IS NULL OR "lgaId" = ${scopedLgaId})`
-            .then(rows => Number(rows[0]?.count ?? 0))
-        : Promise.resolve(null),
+      // The current Prisma schema has no Beneficiary model/table. Keep this
+      // metric unavailable until beneficiary records are represented by a
+      // supported, migrated data model; querying a non-existent table causes
+      // the entire dashboard summary request to fail.
+      Promise.resolve(null),
       canReadMonitoring ? prisma.monitoringVisit.count({ where: { ...scopedProjectWhere, status: VisitStatus.SUBMITTED } }) : Promise.resolve(null),
       canReadProjects
         ? prisma.project.groupBy({ by: ["status"], where: scopedProjectWhere, _count: { _all: true } })
