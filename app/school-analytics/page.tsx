@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs-community/dist/exceljs.min.js";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -209,52 +209,45 @@ useEffect(() => {
   }));
 
 
-const exportToExcel = () => {
+const exportToExcel = async () => {
   if (!data) {
     alert("No analytics data available to export.");
-    
     return;
   }
 
-  const workbook = XLSX.utils.book_new();
+  const workbook = new ExcelJS.Workbook();
+  const addDataSheet = (name: string, rows: Record<string, unknown>[]) => {
+    const sheet = workbook.addWorksheet(name);
+    if (rows.length === 0) return;
+    const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+    sheet.columns = keys.map((key) => ({ header: key, key, width: Math.max(14, Math.min(32, key.length + 4)) }));
+    sheet.addRows(rows);
+    sheet.getRow(1).font = { bold: true };
+    sheet.views = [{ state: "frozen", ySplit: 1 }];
+  };
 
-  // Summary worksheet
-  const summarySheet = XLSX.utils.json_to_sheet([
-    {
-      "Schools Covered": data.summary.schoolsCovered,
-      "Total Students": data.summary.totalStudents,
-      "Male Students": data.summary.maleStudents,
-      "Female Students": data.summary.femaleStudents,
-      "Total Teachers": data.summary.totalTeachers,
-      "Total Classrooms": data.summary.totalClassrooms,
-    },
-  ]);
+  addDataSheet("Summary", [{
+    "Schools Covered": data.summary.schoolsCovered,
+    "Total Students": data.summary.totalStudents,
+    "Male Students": data.summary.maleStudents,
+    "Female Students": data.summary.femaleStudents,
+    "Total Teachers": data.summary.totalTeachers,
+    "Total Classrooms": data.summary.totalClassrooms,
+  }]);
+  addDataSheet("Schools", (data.schoolBreakdown || []) as unknown as Record<string, unknown>[]);
+  addDataSheet("LGA Ranking", rankedLgas as unknown as Record<string, unknown>[]);
+  addDataSheet("Class Enrolment", (data.classBreakdown || []) as unknown as Record<string, unknown>[]);
 
-  XLSX.utils.book_append_sheet(workbook, summarySheet, "Summary");
-
-  // School comparison worksheet
-  const schoolSheet = XLSX.utils.json_to_sheet(
-    data.schoolBreakdown || []
-  );
-  XLSX.utils.book_append_sheet(workbook, schoolSheet, "Schools");
-
-  // LGA ranking worksheet
-  const lgaSheet = XLSX.utils.json_to_sheet(rankedLgas);
-  XLSX.utils.book_append_sheet(workbook, lgaSheet, "LGA Ranking");
-
-  // Class enrolment worksheet
-  const classSheet = XLSX.utils.json_to_sheet(
-    data.classBreakdown || []
-  );
-  XLSX.utils.book_append_sheet(workbook, classSheet, "Class Enrolment");
-
-  const fileName = `AGILE-PMIS_School_Analytics_${new Date()
-    .toISOString()
-    .slice(0, 10)}.xlsx`;
-
-  XLSX.writeFile(workbook, fileName);
+  const fileName = `AGILE-PMIS_School_Analytics_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([new Uint8Array(buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
 };
-
 
 
 const exportToPDF = () => {
