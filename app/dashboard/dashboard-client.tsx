@@ -32,8 +32,26 @@ export default function DashboardClient() {
     let active = true;
     fetch("/api/dashboard/summary", { cache: "no-store" })
       .then(async response => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Unable to load dashboard metrics.");
+        const responseText = await response.text();
+        let data: unknown = null;
+        if (responseText.trim()) {
+          try {
+            data = JSON.parse(responseText);
+          } catch {
+            throw new Error(`Dashboard service returned an invalid response (HTTP ${response.status}). Please check the staging API deployment and server logs.`);
+          }
+        } else {
+          throw new Error(`Dashboard service returned an empty response (HTTP ${response.status}). Please check the staging API deployment and server logs.`);
+        }
+        if (!response.ok) {
+          const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
+            ? data.error
+            : `Unable to load dashboard metrics (HTTP ${response.status}).`;
+          throw new Error(message);
+        }
+        if (!data || typeof data !== "object" || !("metrics" in data)) {
+          throw new Error("Dashboard service response is missing programme metrics.");
+        }
         return data as Summary;
       })
       .then(data => { if (active) setSummary(data); })
