@@ -123,3 +123,14 @@ The following remain open and must not be marked complete based on CI alone:
 ### First-administrator bootstrap gate
 
 The staging repository's bootstrap guide states that staging has no user accounts and that the first `SUPER_ADMIN` must be created through the one-time bootstrap endpoint. This has not been performed in this work session. It requires the deployment owner to configure separate, random `AUTH_SECRET` and `AGILEMIS_BOOTSTRAP_TOKEN` values in the staging deployment environment, then submit the authorized administrator's own name, email and password over a trusted connection. The bootstrap token must be removed immediately after successful creation. No credentials were requested, generated, stored or exposed here; therefore authenticated role-by-role testing remains blocked until the staging administrator is initialized.
+
+
+### Staging module-access confirmation — user-reported, 2026-12-24
+
+The staging administrator has reported that all top-level header menus and all application modules are functioning when accessed through the staging site. The administrator also confirmed successful sign-in with the existing `SUPER_ADMIN` account and verified the session endpoint returns the authenticated user and role.
+
+**Evidence classification:** user-reported staging smoke/UAT confirmation. This is evidence that the administrator could access and navigate the modules; it is not independent proof that every create, read, update, delete, approval, validation, export, audit-log, permission-boundary or end-to-end business workflow has passed. Those workflow-level checks, including role/LGA isolation and field-user sign-off, remain required before production approval.
+
+The dashboard header still showed a “Sign in” link after authentication in the supplied screenshot. The authenticated session endpoint returned the `SUPER_ADMIN` user, so this is recorded as a presentation/header-state issue to investigate separately; it does not negate the successful session response.
+
+No production deployment or production data change is authorized by this user-reported confirmation.
