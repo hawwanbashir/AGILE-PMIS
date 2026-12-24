@@ -3,7 +3,7 @@
 This inventory reflects the route pages present in the staging repository tree at the time of this change. A route's presence confirms a page file exists; it does not, by itself, certify that every workflow on that page is complete or accepted.
 
 ## Programme Management
-- `/dashboard` — programme overview dashboard
+- `/dashboard` — standalone programme overview, displayed immediately after successful login
 - `/projects` — project register
 - `/workplans` — workplans and activities
 
@@ -33,6 +33,7 @@ This inventory reflects the route pages present in the staging repository tree a
 - `/monitoring` — monitoring visits and observations
 - `/indicators` — programme indicators and targets
 - `/indicators/performance` — indicator performance
+- `/indicators` — indicator configuration, annual targets, observation submission and verification
 
 ## Finance and Procurement
 - `/finance` — finance workspace
@@ -44,6 +45,7 @@ Finance and Procurement remain separate functional areas. Their summaries must n
 
 ## Beneficiary and Safeguarding
 - `/beneficiaries` — beneficiary and household management, verification and support workflows
+- `/grm` — grievance registration, workflow, action history and aggregate reporting
 - `/safeguarding` — restricted safeguarding case and follow-up workspace
 
 ## Administration
@@ -52,6 +54,7 @@ Finance and Procurement remain separate functional areas. Their summaries must n
 ## Known navigation gaps / follow-up
 The following capabilities were included in the proposed information architecture but were not confirmed as standalone page routes in the inspected staging tree:
 - Programme registration separate from project registration
+- GRM assignment and escalation workflow, dedicated SLA trend reporting and formal export templates (initial GRM intake, case workflow, status/category reporting and metadata CSV export are implemented; further workflow requirements need acceptance)
 - Dedicated programme indicators/targets configuration separate from M&E indicator page
 - Dedicated results verification page
 - Dedicated consolidated reports centre
