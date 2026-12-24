@@ -36,7 +36,9 @@ export async function POST(request: Request) {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(719204221)`;
+      // Return an integer rather than PostgreSQL's void result so Prisma can deserialize it.
+      // The transaction-scoped advisory lock still serializes concurrent bootstrap attempts.
+      await tx.$queryRaw`SELECT 1::int AS locked FROM (SELECT pg_advisory_xact_lock(719204221)) AS bootstrap_lock`;
       const count = await tx.user.count();
       if (count !== 0) throw new Error("BOOTSTRAP_CLOSED");
       return tx.user.create({
