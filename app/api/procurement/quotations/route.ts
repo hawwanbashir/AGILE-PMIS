@@ -134,9 +134,14 @@ export async function PATCH(request: Request) {
     ? null : typeof body.technicalScore === "number" || typeof body.technicalScore === "string"
       ? Number(body.technicalScore) : Number.NaN;
   const note = value(body.evaluationNote, 1500) || null;
-  if (!id || (score !== null && (!Number.isFinite(score) || score < 0 || score > 100)) || (selected && !evaluated)) {
+  if (
+    !id ||
+    (score !== null && (!Number.isFinite(score) || score < 0 || score > 100)) ||
+    (selected && !evaluated) ||
+    (evaluated && (score === null || !note || note.length < 10))
+  ) {
     return NextResponse.json({
-      error: "Valid quotation ID and evaluation are required; selected quotations must be evaluated.",
+      error: "A completed evaluation requires a score from 0 to 100 and a documented evaluation note of at least 10 characters.",
     }, { status: 400, headers: noStore });
   }
   if (!["SUPER_ADMIN", "STATE_COORDINATOR", "PROCUREMENT_OFFICER"].includes(access.user.role)) {
@@ -174,7 +179,7 @@ export async function PATCH(request: Request) {
           action: "PROCUREMENT_QUOTATION_EVALUATED",
           entity: "ProcurementQuotation",
           entityId: id,
-          details: { evaluated, selected, score },
+          details: { evaluated, selected, score, evaluationNote: note },
         },
       });
       return updated[0];
