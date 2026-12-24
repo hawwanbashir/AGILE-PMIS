@@ -1,0 +1,70 @@
+name: AGILEMIS dependency security audit
+
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agilemis-dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Report dependency vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout staging code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run npm audit and preserve the report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            '## Dependency security audit',
+            '',
+            '| Severity | Count |',
+            '|---|---:|',
+            ...['critical', 'high', 'moderate', 'low', 'info'].map(level =>
+              `| ${level} | ${counts[level] ?? 0} |`
+            ),
+            '',
+            '### Affected packages',
+            '',
+            ...Object.entries(report.vulnerabilities ?? {}).map(([name, item]) =>
+              `- **${name}** — ${item.severity}; direct: ${item.isDirect ? 'yes' : 'no'}; fix available: ${item.fixAvailable ? 'yes' : 'no'}`
+            ),
+            '',
+            'The audit is report-only: it does not automatically upgrade dependencies or fail the staging build.'
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
+          console.log(JSON.stringify(counts));
+          NODE
+
+      - name: Upload dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agilemis-npm-audit
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 14
