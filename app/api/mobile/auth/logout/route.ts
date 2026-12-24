@@ -11,11 +11,17 @@ export async function POST() {
   const authorization = (await headers()).get("authorization") || "";
   const accessToken = parseMobileBearerToken(authorization);
   if (!accessToken) {
-    return NextResponse.json({ error: "A valid mobile bearer token is required." }, { status: 401 });
+    return NextResponse.json({ error: "A valid mobile bearer token is required." }, {
+      status: 401,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
   try {
     const tokenHash = createHash("sha256").update(accessToken).digest("hex");
-    const token = await prisma.mobileAccessToken.findUnique({ where: { tokenHash }, select: { id: true, userId: true, revokedAt: true } });
+    const token = await prisma.mobileAccessToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, revokedAt: true },
+    });
     if (token && !token.revokedAt) {
       await prisma.$transaction(async tx => {
         await tx.mobileAccessToken.update({ where: { id: token.id }, data: { revokedAt: new Date() } });
@@ -24,9 +30,14 @@ export async function POST() {
         });
       });
     }
-    return NextResponse.json({ success: true, message: "Mobile session revoked." }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
-    console.error("Mobile sign-out failed:", error);
-    return NextResponse.json({ error: "Unable to revoke this mobile session." }, { status: 500 });
+    return NextResponse.json({ success: true, message: "Mobile session revoked." }, {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch {
+    console.error("Mobile sign-out failed due to an internal server error.");
+    return NextResponse.json({ error: "Unable to revoke this mobile session." }, {
+      status: 500,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
 }
