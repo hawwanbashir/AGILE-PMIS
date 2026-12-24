@@ -72,3 +72,17 @@ button { cursor: pointer; }
 .agile-side-nav a[aria-current="page"]{background:#08a957;color:white;box-shadow:inset 3px 0 #9af0b8}
 .agile-side-nav a i{display:none}
 @media(max-width:760px){.agile-search-wrap{width:auto;flex:1}.agile-search-results{right:-80px;width:min(340px,calc(100vw - 30px))}}
+
+
+/* Live LGA register table and project status legend */
+.legend-muted{background:#aab5c3}
+.lga-table-wrap{margin-top:12px;overflow-x:auto}
+.lga-table{width:100%;border-collapse:collapse;font-size:12px}
+.lga-table th{background:#f1f5fa;color:#46566b;font-weight:800;text-align:left}
+.lga-table th,.lga-table td{border-bottom:1px solid #e9eef4;padding:10px 12px;white-space:nowrap}
+.lga-table td{color:#34445a}
+.lga-table td:not(:first-child),.lga-table th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.lga-table tbody tr:hover{background:#f8fbfd}
+.lga-loading{padding:20px;color:#748397;font-size:12px}
+@media(max-width:1050px){.dashboard-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.actions-panel{grid-row:auto}.lga-panel{grid-column:span 2}}
+@media(max-width:680px){.dashboard-panels{grid-template-columns:1fr}.lga-panel{grid-column:span 1}.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lga-table th,.lga-table td{padding:8px;font-size:11px}}
