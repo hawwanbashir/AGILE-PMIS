@@ -24,7 +24,7 @@ export async function GET() {
       include: { expenditure: { select: { requestCode: true, title: true } }, createdBy: { select: { fullName: true } }, approvedBy: { select: { fullName: true } } },
       orderBy: { createdAt: "desc" }, take: 500,
     });
-    return NextResponse.json({ vouchers });
+    return NextResponse.json({ vouchers }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Vouchers GET:", error);
     return NextResponse.json({ error: "Unable to retrieve payment vouchers." }, { status: 500 });
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       });
       return created;
     });
-    return NextResponse.json({ voucher }, { status: 201 });
+    return NextResponse.json({ voucher }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error: unknown) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     const message = error instanceof Error ? error.message : "";
@@ -103,7 +103,7 @@ export async function PATCH(request: Request) {
     if (["APPROVE", "REJECT", "MARK_PAID", "VOID"].includes(action) && !stateApprover(access.user.role)) return NextResponse.json({ error: "State-level approval authority is required." }, { status: 403 });
     const reason = typeof input.reason === "string" ? input.reason.trim().slice(0, 1500) : "";
     const reference = typeof input.paymentReference === "string" ? input.paymentReference.trim().slice(0, 160) : "";
-    if (action === "REJECT" && !reason) return NextResponse.json({ error: "A rejection reason is required." }, { status: 400 });
+    if ((action === "REJECT" || action === "VOID") && !reason) return NextResponse.json({ error: action === "REJECT" ? "A rejection reason is required." : "A reason is required to void a voucher." }, { status: 400 });
     if (action === "MARK_PAID" && !reference) return NextResponse.json({ error: "A payment reference is required." }, { status: 400 });
 
     const voucher = await prisma.$transaction(async tx => {
@@ -134,7 +134,7 @@ export async function PATCH(request: Request) {
       });
       return updated;
     });
-    return NextResponse.json({ voucher });
+    return NextResponse.json({ voucher }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof SyntaxError) return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 });
     const message = error instanceof Error ? error.message : "";
