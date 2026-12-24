@@ -5,36 +5,41 @@ import { authorizeApi } from "@/lib/api-authorization";
 import { canAccessLga } from "@/lib/lga-authorization";
 import { isIndependentReviewer } from "@/lib/authorization";
 
+const noStore = { "Cache-Control": "no-store" };
+
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Context) {
   const access = await authorizeApi("monitoring.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   const { id } = await context.params;
   const visit = await prisma.monitoringVisit.findUnique({ where: { id }, include: { officer: { select: { id: true, fullName: true } }, school: true, project: true } });
-  if (!visit) return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404 });
-  if (!canAccessLga(access.user.role, access.user.lgaId, visit.lgaId)) return NextResponse.json({ error: "You cannot access this visit." }, { status: 403 });
-  return NextResponse.json({ visit });
+  if (!visit) return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404, headers: noStore });
+  if (!canAccessLga(access.user.role, access.user.lgaId, visit.lgaId)) return NextResponse.json({ error: "You cannot access this visit." }, { status: 403, headers: noStore });
+  return NextResponse.json({ visit }, { headers: noStore });
 }
 
 export async function PATCH(request: Request, context: Context) {
   const access = await authorizeApi("monitoring.review");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   try {
     const { id } = await context.params;
-    const body = await request.json();
+    let payload: unknown;
+    try { payload = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: noStore }); }
+    const body = payload;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json({ error: "A valid review payload is required." }, { status: 400 });
+      return NextResponse.json({ error: "A valid review payload is required." }, { status: 400, headers: noStore });
     }
-    if (body.status !== VisitStatus.REVIEWED && body.status !== VisitStatus.REJECTED) {
-      return NextResponse.json({ error: "Review status must be REVIEWED or REJECTED." }, { status: 400 });
+    const input = body as Record<string, unknown>;
+    if (input.status !== VisitStatus.REVIEWED && input.status !== VisitStatus.REJECTED) {
+      return NextResponse.json({ error: "Review status must be REVIEWED or REJECTED." }, { status: 400, headers: noStore });
     }
-    const recommendations = typeof body.recommendations === "string" ? body.recommendations.trim() : "";
+    const recommendations = typeof input.recommendations === "string" ? input.recommendations.trim() : "";
     if (recommendations.length > 10000) {
-      return NextResponse.json({ error: "Review feedback must not exceed 10,000 characters." }, { status: 400 });
+      return NextResponse.json({ error: "Review feedback must not exceed 10,000 characters." }, { status: 400, headers: noStore });
     }
-    if (body.status === VisitStatus.REJECTED && !recommendations) {
-      return NextResponse.json({ error: "Provide review feedback when rejecting a visit." }, { status: 400 });
+    if (input.status === VisitStatus.REJECTED && !recommendations) {
+      return NextResponse.json({ error: "Provide review feedback when rejecting a visit." }, { status: 400, headers: noStore });
     }
 
     const result = await prisma.$transaction(async (tx) => {
@@ -54,7 +59,7 @@ export async function PATCH(request: Request, context: Context) {
 
       const updated = await tx.monitoringVisit.update({
         where: { id },
-        data: { status: body.status, ...(recommendations ? { recommendations } : {}) },
+        data: { status: reviewStatus, ...(recommendations ? { recommendations } : {}) },
         include: {
           officer: { select: { id: true, fullName: true } },
           school: { select: { id: true, name: true } },
@@ -64,7 +69,7 @@ export async function PATCH(request: Request, context: Context) {
       await tx.auditLog.create({
         data: {
           userId: access.user.id,
-          action: body.status === VisitStatus.REVIEWED ? "MONITORING_VISIT_REVIEWED" : "MONITORING_VISIT_REJECTED",
+          action: reviewStatus === VisitStatus.REVIEWED ? "MONITORING_VISIT_REVIEWED" : "MONITORING_VISIT_REJECTED",
           entity: "MonitoringVisit",
           entityId: id,
           details: { recommendations },
@@ -74,14 +79,14 @@ export async function PATCH(request: Request, context: Context) {
     });
 
     if ("error" in result) {
-      if (result.error === "NOT_FOUND") return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404 });
-      if (result.error === "FORBIDDEN") return NextResponse.json({ error: "You cannot review this visit." }, { status: 403 });
-      if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The officer who submitted a monitoring visit cannot review their own submission." }, { status: 403 });
-      return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409 });
+      if (result.error === "NOT_FOUND") return NextResponse.json({ error: "Monitoring visit was not found." }, { status: 404, headers: noStore });
+      if (result.error === "FORBIDDEN") return NextResponse.json({ error: "You cannot review this visit." }, { status: 403, headers: noStore });
+      if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The officer who submitted a monitoring visit cannot review their own submission." }, { status: 403, headers: noStore });
+      return NextResponse.json({ error: "Only submitted visits can be reviewed." }, { status: 409, headers: noStore });
     }
     return NextResponse.json({ visit: result.visit });
   } catch (error) {
     console.error("Monitoring visit review error:", error);
-    return NextResponse.json({ error: "Unable to review monitoring visit." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to review monitoring visit." }, { status: 500, headers: noStore });
   }
 }
