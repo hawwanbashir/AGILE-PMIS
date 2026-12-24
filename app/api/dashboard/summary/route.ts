@@ -22,11 +22,7 @@ export async function GET() {
     const canReadBeneficiaries = hasPermission(user.role, "beneficiaries.read");
     const canReadMonitoring = hasPermission(user.role, "monitoring.read");
 
-    const lgaWhere = stateWide
-      ? {}
-      : scopedLgaId === "__NO_ASSIGNED_LGA__"
-        ? { id: "__NO_ASSIGNED_LGA__" }
-        : { id: scopedLgaId };
+    const lgaWhere = stateWide ? {} : { id: user.lgaId ?? "__NO_ASSIGNED_LGA__" };
     const lgaCountSelect = {
       ...(canReadSchools ? { schools: true } : {}),
       ...(canReadProjects ? { projects: true } : {}),
