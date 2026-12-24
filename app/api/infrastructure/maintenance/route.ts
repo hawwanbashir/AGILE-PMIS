@@ -54,7 +54,7 @@ export async function GET(request: Request) {
       orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
       take: 300,
     });
-    return NextResponse.json({ requests });
+    return NextResponse.json({ requests }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure maintenance GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve maintenance requests." }, { status: 500 });
@@ -65,14 +65,16 @@ export async function POST(request: Request) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
+    let body: unknown;
+    try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid maintenance request is required." }, { status: 400 });
-    const schoolId = typeof body.schoolId === "string" ? body.schoolId.trim() : "";
-    const assetId = typeof body.assetId === "string" && body.assetId.trim() ? body.assetId.trim() : null;
-    const projectId = typeof body.projectId === "string" && body.projectId.trim() ? body.projectId.trim() : null;
-    const issueCategory = typeof body.issueCategory === "string" ? body.issueCategory.trim() : "";
-    const description = typeof body.description === "string" ? body.description.trim() : "";
-    const priority = body.priority === undefined ? MaintenancePriority.MEDIUM : body.priority as MaintenancePriority;
+    const input = body as Record<string, unknown>;
+    const schoolId = typeof input.schoolId === "string" ? input.schoolId.trim() : "";
+    const assetId = typeof input.assetId === "string" && input.assetId.trim() ? input.assetId.trim() : null;
+    const projectId = typeof input.projectId === "string" && input.projectId.trim() ? input.projectId.trim() : null;
+    const issueCategory = typeof input.issueCategory === "string" ? input.issueCategory.trim() : "";
+    const description = typeof input.description === "string" ? input.description.trim() : "";
+    const priority = input.priority === undefined ? MaintenancePriority.MEDIUM : input.priority as MaintenancePriority;
     if (!schoolId || !issueCategory || issueCategory.length > 120 || !description || description.length > 10000 ||
         !Object.values(MaintenancePriority).includes(priority)) {
       return NextResponse.json({ error: "School, issue category, description and a valid priority are required." }, { status: 400 });
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
       const project = await prisma.project.findUnique({ where: { id: projectId }, select: { lgaId: true } });
       if (!project || project.lgaId !== school.lgaId) return NextResponse.json({ error: "Selected project must belong to the school's LGA." }, { status: 400 });
     }
-    const estimatedCost = parseMoney(body.estimatedCost);
+    const estimatedCost = parseMoney(input.estimatedCost);
     if (estimatedCost === "INVALID") return NextResponse.json({ error: "Estimated cost must be a non-negative amount with no more than two decimal places." }, { status: 400 });
     const created = await prisma.$transaction(async (tx) => {
       const item = await tx.infrastructureMaintenanceRequest.create({
@@ -107,7 +109,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "INFRASTRUCTURE_MAINTENANCE_REQUESTED", entity: "InfrastructureMaintenanceRequest", entityId: item.id, details: { schoolId, assetId, projectId, priority } } });
       return item;
     });
-    return NextResponse.json({ request: created }, { status: 201 });
+    return NextResponse.json({ request: created }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure maintenance POST error:", error);
     return NextResponse.json({ error: "Unable to create maintenance request." }, { status: 500 });
