@@ -13,6 +13,7 @@ The first online mobile client is implemented as an Expo / React Native TypeScri
 - Recent monitoring visit register, subject to the user's `monitoring.read` permission.
 - LGA-scoped school asset register and recent condition inspection history.
 - Asset condition inspection submission for roles with `school_assets.manage` permission.
+- Device-session listing and revocation, including identification of the current device session.
 - Online-only operation; no beneficiary or safeguarding data is cached locally.
 
 The mobile token is revocable, expires after 30 days and is checked against the current active user and permissions on each API request. The API limits each user to five active device tokens.
@@ -43,14 +44,16 @@ npm run typecheck
 npx expo start
 ```
 
+From the repository root, `npm test` also runs the mobile client/API contract checks alongside authorization and API route security tests.
+
 Use a development build for device testing. Expo SDK 59 is currently in beta; this project is pinned to the stable SDK 58 line pending a deliberate upgrade review.
 
 ## Remaining mobile milestones
 
-1. Build and verify Android and iOS development builds on real devices.
-2. Add additional role-specific field workflows and API contract tests.
+1. Build and verify Android development builds on real devices, then complete iOS device verification.
+2. Complete additional role-specific field workflows and end-to-end API contract tests.
 3. Design a minimal offline queue only for approved low-risk records, with encryption, idempotency, conflict handling, retention and purge.
-4. Add device-session management and operational lost-device procedures.
-5. Complete accessibility, device compatibility, performance and user acceptance testing.
+4. Complete accessibility, device compatibility, performance and field-user acceptance testing.
+5. Document lost-device response and operational support procedures.
 
 Do not cache safeguarding case details, beneficiary identity/financial data or authentication secrets in SQLite. Offline support is intentionally disabled until a formal data-protection design and review are completed.
