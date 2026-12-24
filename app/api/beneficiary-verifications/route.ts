@@ -16,13 +16,15 @@ export async function GET(request: Request) {
    AND (${status||null}::text IS NULL OR v."status"=${status||null})
    AND (${beneficiaryId||null}::text IS NULL OR v."beneficiaryId"=${beneficiaryId||null})
    ORDER BY v."createdAt" DESC LIMIT 500`;
-  return NextResponse.json({verifications:rows});
+  return NextResponse.json({verifications:rows},{headers:{"Cache-Control":"no-store"}});
  } catch(error){console.error("Beneficiary verification GET error:",error);return NextResponse.json({error:"Unable to retrieve verification records."},{status:500});}
 }
 export async function POST(request:Request){
  const access=await authorizeApi("beneficiaries.verify");if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
  try{
-  const body=await request.json(), beneficiaryId=clean(body.beneficiaryId,80), verificationType=clean(body.verificationType,80), status=clean(body.status,20).toUpperCase(), findings=clean(body.findings,2000)||null, recommendations=clean(body.recommendations,2000)||null;
+  let payload:unknown;try{payload=await request.json();}catch{return NextResponse.json({error:"Request body must contain valid JSON."},{status:400,headers:{"Cache-Control":"no-store"}});}
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))return NextResponse.json({error:"A valid verification object is required."},{status:400,headers:{"Cache-Control":"no-store"}});
+  const body=payload as Record<string,unknown>, beneficiaryId=clean(body.beneficiaryId,80), verificationType=clean(body.verificationType,80), status=clean(body.status,20).toUpperCase(), findings=clean(body.findings,2000)||null, recommendations=clean(body.recommendations,2000)||null;
   if(!beneficiaryId||!verificationType||!["VERIFIED","REJECTED"].includes(status))return NextResponse.json({error:"Beneficiary, verification type and a VERIFIED or REJECTED decision are required."},{status:400});
   const id=randomUUID();
   const result=await prisma.$transaction(async tx=>{
@@ -39,7 +41,7 @@ export async function POST(request:Request){
    await tx.auditLog.create({data:{userId:access.user.id,action:"BENEFICIARY_VERIFICATION_"+status,entity:"Beneficiary",entityId:beneficiaryId,details:{verificationType,status}}});
    return row[0];
   });
-  return NextResponse.json({verification:result},{status:201});
+  return NextResponse.json({verification:result},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(error){
   if(error instanceof Error&&error.message==="NOT_FOUND")return NextResponse.json({error:"Beneficiary not found."},{status:404});
   if(error instanceof Error&&error.message==="FORBIDDEN")return NextResponse.json({error:"You cannot verify a beneficiary outside your assigned LGA."},{status:403});
