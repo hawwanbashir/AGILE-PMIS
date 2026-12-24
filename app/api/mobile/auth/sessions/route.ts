@@ -40,8 +40,9 @@ export async function GET() {
         isCurrent: currentTokenHash !== null && tokenHash === currentTokenHash,
       })),
     }, { headers: noStore });
-  } catch (error) {
-    console.error("Unable to list mobile sessions:", error);
+  } catch {
+    // Database/provider errors may contain internal details; never log them here.
+    console.error("Mobile session listing failed.");
     return NextResponse.json({ error: "Unable to load mobile sessions." }, { status: 500, headers: noStore });
   }
 }
@@ -71,13 +72,13 @@ export async function DELETE(request: Request) {
     }
 
     const revokedAt = new Date();
-    await prisma.$transaction(async tx => {
-      const result = await tx.mobileAccessToken.updateMany({
+    await prisma.$transaction(async transaction => {
+      const result = await transaction.mobileAccessToken.updateMany({
         where: { id: session.id, userId: access.user.id, revokedAt: null },
         data: { revokedAt },
       });
       if (result.count) {
-        await tx.auditLog.create({
+        await transaction.auditLog.create({
           data: {
             userId: access.user.id,
             action: "MOBILE_ACCESS_TOKEN_REVOKED",
@@ -90,8 +91,8 @@ export async function DELETE(request: Request) {
     });
 
     return NextResponse.json({ success: true, message: "Selected mobile session revoked." }, { headers: noStore });
-  } catch (error) {
-    console.error("Unable to revoke mobile session:", error);
+  } catch {
+    console.error("Mobile session revocation failed.");
     return NextResponse.json({ error: "Unable to revoke the selected mobile session." }, { status: 500, headers: noStore });
   }
 }

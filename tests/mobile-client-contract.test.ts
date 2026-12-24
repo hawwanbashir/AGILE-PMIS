@@ -20,7 +20,7 @@ test("mobile authentication API exposes the expected secure session lifecycle", 
   assert.match(logout, /revokedAt:\s*new Date\(\)/);
 });
 
-test("mobile session listing and revocation are owner-scoped", () => {
+test("mobile session listing and revocation are owner-scoped and redact errors", () => {
   const sessions = source("app/api/mobile/auth/sessions/route.ts");
 
   assert.match(sessions, /authorizeApi\("dashboard\.read"\)/);
@@ -29,6 +29,8 @@ test("mobile session listing and revocation are owner-scoped", () => {
   assert.match(sessions, /tokenHash === currentTokenHash/);
   assert.match(sessions, /\(\{\s*tokenHash,\s*\.\.\.session\s*\}\)/);
   assert.match(sessions, /MOBILE_ACCESS_TOKEN_REVOKED/);
+  assert.match(sessions, /Cache-Control.*no-store/);
+  assert.doesNotMatch(sessions, /console\.error\([^)]*,\s*error\)/);
 });
 
 test("mobile field APIs retain their role and LGA authorization boundaries", () => {
@@ -54,7 +56,7 @@ test("mobile client uses HTTPS, secure token storage and supported field endpoin
   assert.match(app, /SecureStore\.getItemAsync/);
   assert.match(app, /SecureStore\.setItemAsync/);
   assert.match(app, /SecureStore\.deleteItemAsync/);
-  assert.match(app, /API_BASE_URL\.startsWith\("https:\/\/"/);
+  assert.match(app, /API_BASE_URL\.startsWith\("https:\/\/"\)/);
   for (const endpoint of [
     "/api/mobile/auth/login",
     "/api/mobile/auth/me",
@@ -64,7 +66,7 @@ test("mobile client uses HTTPS, secure token storage and supported field endpoin
     "/api/school-assets",
     "/api/school-assets/inspections",
   ]) {
-    assert.ok(app.includes(endpoint), `Mobile client is missing the ${endpoint} API contract.`);
+    assert.ok(app.includes(endpoint), "Mobile client is missing the " + endpoint + " API contract.");
   }
   assert.doesNotMatch(app, /AsyncStorage|localStorage|sqlite/i);
 });

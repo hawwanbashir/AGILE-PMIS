@@ -35,6 +35,19 @@ test("Safeguarding case API restricts confidential records and validates LGA/sch
   assert.match(api, /SAFEGUARDING_CASE_REGISTERED/);
 });
 
+test("Safeguarding follow-ups enforce confidential role and LGA boundaries with no-store responses", () => {
+  const api = source("app/api/safeguarding/follow-ups/route.ts");
+  assert.match(api, /authorizeApi\("safeguarding\.read"\)/);
+  assert.match(api, /authorizeApi\("safeguarding\.manage"\)/);
+  assert.match(api, /canAccessLga\(access\.user\.role, access\.user\.lgaId/);
+  assert.match(api, /FOR UPDATE/);
+  assert.match(api, /cases\[0\]\.status === "CLOSED"/);
+  assert.match(api, /SAFEGUARDING_FOLLOW_UP_RECORDED/);
+  assert.match(api, /Cache-Control.*no-store/);
+  assert.doesNotMatch(api, /console\.error\(e\)/);
+  assert.doesNotMatch(api, /console\.error\(error\)/);
+});
+
 test("Safeguarding workflow allows only explicit forward transitions", () => {
   const validation = source("lib/safeguarding-validation.ts");
 
