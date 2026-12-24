@@ -118,3 +118,8 @@ The following remain open and must not be marked complete based on CI alone:
 6. Accessibility, performance, support and operational readiness sign-off.
 
 **Production remains NOT APPROVED.** The staging changes above did not modify the production branch or production database. Finance and Procurement remain independent modules; their summaries are excluded from the dashboards as required.
+
+
+### First-administrator bootstrap gate
+
+The staging repository's bootstrap guide states that staging has no user accounts and that the first `SUPER_ADMIN` must be created through the one-time bootstrap endpoint. This has not been performed in this work session. It requires the deployment owner to configure separate, random `AUTH_SECRET` and `AGILEMIS_BOOTSTRAP_TOKEN` values in the staging deployment environment, then submit the authorized administrator's own name, email and password over a trusted connection. The bootstrap token must be removed immediately after successful creation. No credentials were requested, generated, stored or exposed here; therefore authenticated role-by-role testing remains blocked until the staging administrator is initialized.
