@@ -12,11 +12,20 @@ export async function PATCH(request: Request, context: Context) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
     const { id } = await context.params;
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body) ||
-        (body.status !== InfrastructureInspectionStatus.VERIFIED && body.status !== InfrastructureInspectionStatus.REJECTED)) {
+    let payload: unknown;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return NextResponse.json({ error: "A JSON object is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    const body = payload as Record<string, unknown>;
+    if (body.status !== InfrastructureInspectionStatus.VERIFIED && body.status !== InfrastructureInspectionStatus.REJECTED) {
       return NextResponse.json({ error: "Review status must be VERIFIED or REJECTED." }, { status: 400 });
     }
+    const reviewStatus = body.status as InfrastructureInspectionStatus;
     const reviewNote = typeof body.reviewNote === "string" ? body.reviewNote.trim() : "";
     if (reviewNote.length > 5000 || (body.status === InfrastructureInspectionStatus.REJECTED && !reviewNote)) {
       return NextResponse.json({ error: "Provide review feedback when rejecting an inspection; feedback must not exceed 5,000 characters." }, { status: 400 });
@@ -36,7 +45,7 @@ export async function PATCH(request: Request, context: Context) {
       if (existing.status !== InfrastructureInspectionStatus.SUBMITTED) return { error: "INVALID_STATE" as const };
       const updated = await tx.infrastructureInspection.update({
         where: { id },
-        data: { status: body.status, reviewerId: access.user.id, reviewedAt: new Date(), reviewNote: reviewNote || null },
+        data: { status: reviewStatus, reviewerId: access.user.id, reviewedAt: new Date(), reviewNote: reviewNote || null },
         include: {
           project: { select: { id: true, projectCode: true, title: true } },
           inspector: { select: { id: true, fullName: true } },
@@ -46,7 +55,7 @@ export async function PATCH(request: Request, context: Context) {
       await tx.auditLog.create({
         data: {
           userId: access.user.id,
-          action: body.status === InfrastructureInspectionStatus.VERIFIED ? "INFRASTRUCTURE_INSPECTION_VERIFIED" : "INFRASTRUCTURE_INSPECTION_REJECTED",
+          action: reviewStatus === InfrastructureInspectionStatus.VERIFIED ? "INFRASTRUCTURE_INSPECTION_VERIFIED" : "INFRASTRUCTURE_INSPECTION_REJECTED",
           entity: "InfrastructureInspection",
           entityId: id,
           details: { reviewNote },
@@ -60,7 +69,7 @@ export async function PATCH(request: Request, context: Context) {
       if (result.error === "SELF_REVIEW") return NextResponse.json({ error: "The inspector cannot verify or reject their own inspection." }, { status: 403 });
       return NextResponse.json({ error: "Only submitted inspections can be reviewed." }, { status: 409 });
     }
-    return NextResponse.json({ inspection: result.inspection });
+    return NextResponse.json({ inspection: result.inspection }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Infrastructure inspection PATCH error:", error);
     return NextResponse.json({ error: "Unable to review infrastructure inspection." }, { status: 500 });
