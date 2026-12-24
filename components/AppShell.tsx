@@ -93,7 +93,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
 
   // Authentication screens use a focused, standalone layout without programme navigation.
-  if (pathname === "/login") return <>{children}</>;
+  if (pathname === "/login" || pathname === "/dashboard") return <>{children}</>;
 
   return (
     <div className="agile-shell">
