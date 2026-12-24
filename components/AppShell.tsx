@@ -45,9 +45,13 @@ const moduleGroups: NavigationGroup[] = [
     ["Procurement operations", "/procurement", "🛒"],
     ["Goods receipt & asset registration", "/procurement/asset-registrations", "▣"],
   ] },
-  { title: "Beneficiary, GRM & Safeguarding", icon: "♙", links: [
+  { title: "Beneficiary Management", icon: "♙", links: [
     ["Beneficiary management", "/beneficiaries", "♙"],
-    ["Grievance Redress Mechanism", "/grm", "⚑"],
+  ] },
+  { title: "Grievance Redress Mechanism (GRM)", icon: "⚑", links: [
+    ["GRM management & reporting", "/grm", "⚑"],
+  ] },
+  { title: "Safeguarding Management", icon: "⛨", links: [
     ["Safeguarding cases & follow-ups", "/safeguarding", "⛨"],
   ] },
   { title: "Administration", icon: "⚙", links: [
