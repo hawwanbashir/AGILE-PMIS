@@ -7,7 +7,7 @@ import { hasPermission, type Permission } from "@/lib/authorization";
 import { parseMobileBearerToken } from "@/lib/mobile-bearer-token";
 
 type AuthorizationResult =
-  | { ok: true; user: SessionUser & { role: UserRole } }
+  | { ok: true; user: SessionUser & { role: UserRole; permissionOverrides: string[] } }
   | { ok: false; status: 401 | 403; error: string };
 
 const unauthorized = (error: string): AuthorizationResult => ({ ok: false, status: 401, error });
