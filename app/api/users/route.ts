@@ -57,7 +57,8 @@ export async function PATCH(request:Request) {
   if(!id)return NextResponse.json({error:"User ID is required."},{status:400});
   if(id===access.user.id&&body.active===false)return NextResponse.json({error:"You cannot deactivate your own account."},{status:400});
   if(id===access.user.id&&body.role!==undefined)return NextResponse.json({error:"You cannot change your own system role."},{status:400});
-  if(body.role!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can assign or change officer roles."},{status:403});\n  if(body.lgaId!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can change an officer LGA scope."},{status:403});
+  if(body.role!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can assign or change officer roles."},{status:403});
+  if(body.lgaId!==undefined&&access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can change an officer LGA scope."},{status:403});
   const existing=await prisma.user.findUnique({where:{id},select:{id:true,role:true,lgaId:true,active:true}});
   if(!existing)return NextResponse.json({error:"User was not found."},{status:404});
   if(!isStateWideRole(access.user.role)&&existing.lgaId!==access.user.lgaId)return NextResponse.json({error:"You cannot manage a user outside your LGA."},{status:403});
