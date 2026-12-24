@@ -24,6 +24,8 @@ export const PERMISSIONS = [
   "procurement.manage",
   "safeguarding.read",
   "safeguarding.manage",
+  "grm.read",
+  "grm.manage",
   "beneficiaries.read",
   "beneficiaries.manage",
   "beneficiaries.verify",
@@ -45,7 +47,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "school_assets.read", "school_assets.manage", "academic_years.manage",
     "projects.read", "projects.manage", "workplans.read", "workplans.manage", "monitoring.read", "monitoring.review", "indicators.read", "indicators.manage",
     "finance.read", "finance.manage", "procurement.read", "procurement.manage", "safeguarding.read",
-    "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify", "users.read", "users.manage", "audit.read", "reports.read",
+    "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify", "users.read", "users.manage", "audit.read", "reports.read", "grm.read", "grm.manage",
   ],
   PROJECT_MANAGER: [
     "dashboard.read", "schools.read", "school_population.read",
@@ -64,16 +66,16 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   M_AND_E_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_assets.read", "projects.read", "workplans.read", "monitoring.read",
-    "monitoring.submit", "monitoring.review", "indicators.read", "indicators.manage", "beneficiaries.read", "beneficiaries.verify", "reports.read",
+    "monitoring.submit", "monitoring.review", "indicators.read", "indicators.manage", "beneficiaries.read", "beneficiaries.verify", "reports.read", "grm.read", "grm.manage",
   ],
   SAFEGUARDING_OFFICER: [
     "dashboard.read", "projects.read", "monitoring.read",
-    "safeguarding.read", "safeguarding.manage", "beneficiaries.read", "reports.read",
+    "safeguarding.read", "safeguarding.manage", "grm.read", "grm.manage", "beneficiaries.read", "reports.read",
   ],
   LGA_OFFICER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_population.manage", "school_assets.read", "school_assets.manage",
-    "projects.read", "workplans.read", "monitoring.read", "indicators.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify",
+    "projects.read", "workplans.read", "monitoring.read", "indicators.read", "monitoring.submit", "beneficiaries.read", "beneficiaries.manage", "beneficiaries.verify", "grm.read", "grm.manage",
     "reports.read",
   ],
   SCHOOL_HEAD: [
@@ -83,7 +85,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   ],
   FIELD_OFFICER: [
     "dashboard.read", "schools.read", "school_assets.read",
-    "projects.read", "monitoring.read", "monitoring.submit",
+    "projects.read", "monitoring.read", "monitoring.submit", "grm.read", "grm.manage",
     "beneficiaries.read", "beneficiaries.manage",
   ],
   AUDITOR: [
