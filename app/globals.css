@@ -235,3 +235,18 @@ button { cursor: pointer; }
   .agile-content > main:not(.programme-dashboard) section { padding: 16px; }
   .agile-content > main:not(.programme-dashboard) table { font-size: 12px; }
 }
+
+
+/* Grouped AGILEMIS module navigation */
+.agile-side-nav{gap:8px}
+.agile-nav-group{border:1px solid rgba(210,230,245,.12);border-radius:10px;overflow:hidden}
+.agile-nav-group>summary{display:flex;align-items:center;gap:10px;min-height:43px;padding:9px 10px;cursor:pointer;list-style:none;color:#f0f6fb;font-size:12px;font-weight:750}
+.agile-nav-group>summary::-webkit-details-marker{display:none}
+.agile-nav-group>summary>span:first-child{width:21px;text-align:center;color:#9fe2b5;font-size:17px}
+.agile-nav-chevron{margin-left:auto;color:#9cb2c9;transition:transform .15s}
+.agile-nav-group[open]>summary{background:rgba(255,255,255,.07);color:#fff}
+.agile-nav-group[open]>summary .agile-nav-chevron{transform:rotate(180deg)}
+.agile-nav-group-links{display:grid;gap:2px;padding:4px 5px 7px 12px}
+.agile-side-nav .agile-nav-group-links a{min-height:36px;gap:9px;padding:7px 9px;font-size:12px;font-weight:600}
+.agile-side-nav .agile-nav-group-links a>span{width:18px;font-size:15px}
+.agile-nav-group>summary:focus-visible,.agile-nav-group-links a:focus-visible{outline:2px solid #9fe2b5;outline-offset:2px}
