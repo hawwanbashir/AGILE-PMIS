@@ -250,3 +250,32 @@ button { cursor: pointer; }
 .agile-side-nav .agile-nav-group-links a{min-height:36px;gap:9px;padding:7px 9px;font-size:12px;font-weight:600}
 .agile-side-nav .agile-nav-group-links a>span{width:18px;font-size:15px}
 .agile-nav-group>summary:focus-visible,.agile-nav-group-links a:focus-visible{outline:2px solid #9fe2b5;outline-offset:2px}
+
+
+/* Ensure the shared module navigation remains visible on every authenticated desktop route. */
+@media (min-width: 761px) {
+  .agile-shell > .agile-sidebar {
+    display: block !important;
+    visibility: visible !important;
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: 258px !important;
+    min-width: 258px !important;
+    transform: translateX(0) !important;
+    z-index: 100 !important;
+  }
+  .agile-shell > .agile-main {
+    margin-left: 258px !important;
+    min-width: 0;
+  }
+}
+
+/* Keep navigation reachable on narrow screens through the shared menu button. */
+@media (max-width: 760px) {
+  .agile-shell > .agile-sidebar {
+    display: block;
+    visibility: visible;
+    z-index: 100;
+  }
+  .agile-shell > .agile-main { margin-left: 0; }
+}
