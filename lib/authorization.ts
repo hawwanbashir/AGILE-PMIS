@@ -53,7 +53,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "dashboard.read", "schools.read", "school_population.read",
     "school_assets.read", "projects.read", "projects.manage", "workplans.read", "workplans.manage",
     "monitoring.read", "monitoring.review", "procurement.read",
-    "reports.read",
+    "reports.read", "grm.read",
   ],
   FINANCE_OFFICER: [
     "dashboard.read", "projects.read", "finance.read", "finance.manage",
@@ -92,13 +92,13 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     "dashboard.read", "schools.read", "school_population.read",
     "school_assets.read", "projects.read", "monitoring.read",
     "finance.read", "procurement.read", "safeguarding.read",
-    "beneficiaries.read", "audit.read", "reports.read",
+    "beneficiaries.read", "audit.read", "reports.read", "grm.read",
   ],
   EXECUTIVE_VIEWER: [
     "dashboard.read", "schools.read", "school_population.read",
     "school_assets.read", "projects.read", "monitoring.read",
     "finance.read", "procurement.read", "safeguarding.read",
-    "beneficiaries.read", "reports.read",
+    "beneficiaries.read", "reports.read", "grm.read",
   ],
 };
 
