@@ -66,7 +66,7 @@ test("mobile client uses HTTPS, secure token storage and supported field endpoin
     "/api/school-assets",
     "/api/school-assets/inspections",
   ]) {
-    assert.ok(app.includes(endpoint), \`Mobile client is missing the \${endpoint} API contract.\`);
+    assert.ok(app.includes(endpoint), "Mobile client is missing the " + endpoint + " API contract.");
   }
   assert.doesNotMatch(app, /AsyncStorage|localStorage|sqlite/i);
 });
