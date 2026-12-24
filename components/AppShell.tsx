@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-const moduleGroups = [
+type NavigationLink = readonly [label: string, href: string, icon: string];
+type NavigationGroup = { title: string; icon: string; links: NavigationLink[] };
+
+const moduleGroups: NavigationGroup[] = [
   { title: "Programme Management", icon: "▣", links: [
     ["Programme overview", "/dashboard", "⌂"],
     ["School data", "/", "▤"],
@@ -46,9 +49,9 @@ const moduleGroups = [
   { title: "Administration", icon: "⚙", links: [
     ["User management", "/users", "♧"],
   ] },
-] as const;
+];
 
-const navigation = moduleGroups.flatMap(group => group.links);
+const navigation: NavigationLink[] = moduleGroups.flatMap(group => group.links);
 
 type Session = { user?: { fullName?: string; role?: string; email?: string } };
 
