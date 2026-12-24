@@ -24,7 +24,7 @@ export default function GrmPage() {
   function exportCsv(){
     const quote=(value:unknown)=>{
       let cell=String(value??"");
-      if(/^[=+\\-@\\t\\r\\n]/.test(cell)) cell="'"+cell;
+      if(["=","+","-","@"].includes(cell[0])||cell.charCodeAt(0)<32) cell="'"+cell;
       return '"'+cell.replaceAll('"','""')+'"';
     };
     const columns=["Reference","Category","Channel","Priority","Status","LGA","Received date","Response due","Resolved date","Anonymous"];
