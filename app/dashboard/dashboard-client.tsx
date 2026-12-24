@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 type Summary = {
   scope: "state" | "assigned_lga";
   metrics: { schools: number | null; projects: number | null; activeProjects: number | null; beneficiaries: number | null; pendingVisits: number | null };
+  projectStatusCounts: Partial<Record<"PLANNED" | "NOT_STARTED" | "ONGOING" | "ON_HOLD" | "COMPLETED" | "CANCELLED", number>>;
+  lgaBreakdown: Array<{ name: string; schools: number | null; projects: number | null }>;
   generatedAt: string;
 };
 const fmt = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString();
@@ -64,7 +66,7 @@ export default function DashboardClient() {
         </article>
         <article className="dashboard-panel project-panel">
           <div className="panel-heading"><div><h2>Project Status</h2><p>Current project register</p></div><span className="panel-icon">◉</span></div>
-          <div className="project-summary"><div className="project-ring"><strong>{loading ? "…" : fmt(metrics?.projects)}</strong><small>Projects</small></div><div className="project-legend"><div><i className="legend-green"/>Total registered <b>{loading ? "…" : fmt(metrics?.projects)}</b></div><div><i className="legend-blue"/>Ongoing <b>{loading ? "…" : fmt(metrics?.activeProjects)}</b></div><small>Other status categories are shown after status-level aggregation is enabled.</small></div></div>
+          <div className="project-summary"><div className="project-ring"><strong>{loading ? "…" : fmt(metrics?.projects)}</strong><small>Projects</small></div><div className="project-legend">{(["ONGOING","COMPLETED","PLANNED","NOT_STARTED","ON_HOLD","CANCELLED"] as const).map(status=><div key={status}><i className={status === "ONGOING" ? "legend-green" : status === "COMPLETED" ? "legend-blue" : "legend-muted"}/>{status.replaceAll("_"," ")} <b>{loading ? "…" : fmt(summary?.projectStatusCounts?.[status] ?? 0)}</b></div>)}</div></div>
         </article>
         <article className="dashboard-panel actions-panel">
           <div className="panel-heading"><div><h2>Programme Workspaces</h2><p>Continue operational activities</p></div><span className="action-count">↗</span></div>
@@ -72,7 +74,7 @@ export default function DashboardClient() {
         </article>
         <article className="dashboard-panel lga-panel">
           <div className="panel-heading"><div><h2>Performance by LGA</h2><p>School and project delivery by local government area</p></div><Link href="/reports">View reports →</Link></div>
-          <div className="lga-empty"><span>⌖</span><b>LGA performance breakdown</b><small>Verified LGA-level indicators and project progress will be displayed here when the reporting aggregation is available.</small><Link href="/reports">Open programme reports</Link></div>
+          <div className="lga-table-wrap">{loading ? <p className="lga-loading">Loading LGA register…</p> : summary?.lgaBreakdown?.length ? <table className="lga-table"><thead><tr><th>Local Government Area</th>{summary.lgaBreakdown.some(row=>row.schools !== null) && <th>Schools</th>}{summary.lgaBreakdown.some(row=>row.projects !== null) && <th>Projects</th>}</tr></thead><tbody>{summary.lgaBreakdown.map(row=><tr key={row.name}><td>{row.name}</td>{row.schools !== null && <td>{fmt(row.schools)}</td>}{row.projects !== null && <td>{fmt(row.projects)}</td>}</tr>)}</tbody></table> : <div className="lga-empty"><b>No LGA records are available in your access scope.</b><small>When records are registered, this table will update automatically.</small></div>}</div>
         </article>
       </section>
       <footer className="dashboard-footer">AGILEMIS · Zamfara State <span>Data scope: {summary?.scope === "assigned_lga" ? "Assigned LGA" : "Based on your permissions"} · Last refreshed: {summary ? new Date(summary.generatedAt).toLocaleString() : "Awaiting data"}</span></footer>
