@@ -120,6 +120,12 @@ The following remain open and must not be marked complete based on CI alone:
 **Production remains NOT APPROVED.** The staging changes above did not modify the production branch or production database. Finance and Procurement remain independent modules; their summaries are excluded from the dashboards as required.
 
 
-### First-administrator bootstrap gate
+### Administrator account and authenticated dashboard confirmation — 2026-12-24
 
-The staging repository's bootstrap guide states that staging has no user accounts and that the first `SUPER_ADMIN` must be created through the one-time bootstrap endpoint. This has not been performed in this work session. It requires the deployment owner to configure separate, random `AUTH_SECRET` and `AGILEMIS_BOOTSTRAP_TOKEN` values in the staging deployment environment, then submit the authorized administrator's own name, email and password over a trusted connection. The bootstrap token must be removed immediately after successful creation. No credentials were requested, generated, stored or exposed here; therefore authenticated role-by-role testing remains blocked until the staging administrator is initialized.
+The administrator has confirmed that staging already has administrator user accounts. The one-time first-administrator bootstrap is therefore not a pending task for this acceptance cycle; do not invoke the bootstrap endpoint or create duplicate administrator accounts.
+
+A screenshot supplied by the administrator shows the staging dashboard at `/dashboard`, with the signed-in identity displayed as `Super Admin`. The dashboard rendered programme data, including 2 registered schools, 1 programme project, 0 ongoing projects and an aggregate beneficiary count of 2. The project-status panel showed 1 planned project. The performance trend correctly indicated that verified M&E observations are awaited.
+
+**Evidence classification:** user-provided screenshot proving successful authenticated dashboard access and visible rendering of these dashboard components at the time captured. It does not prove that every module is accessible or that create, read, update, delete, approval, validation, export, audit-log, permission-boundary or end-to-end workflows have passed. Those workflow-level checks, including role/LGA isolation and field-user sign-off, remain required before production approval.
+
+No credentials were requested or exposed in this evidence. No production deployment or production data change is authorized by this confirmation.
