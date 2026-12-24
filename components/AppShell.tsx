@@ -27,6 +27,7 @@ const navigation = [
   ["Procurement", "/procurement", "🛒"],
   ["Assets", "/school-assets", "▣"],
   ["Asset stocktake", "/school-assets/stocktakes", "✓"],
+  ["Beneficiary management", "/beneficiaries", "♙"],
   ["Safeguarding", "/safeguarding", "⛨"],
   ["User management", "/users", "♧"],
 ] as const;
