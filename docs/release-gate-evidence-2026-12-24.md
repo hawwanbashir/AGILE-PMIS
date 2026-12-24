@@ -77,3 +77,44 @@ Production release remains **NOT APPROVED**. Required evidence includes:
 - named technical and programme release approvals.
 
 No production deployment, production database migration or production data change is authorized by this evidence record.
+
+
+---
+
+## 8. Post-remediation update — 2026-12-24
+
+This section supersedes the earlier dependency status above for the latest staging commit. The earlier audit results are retained as historical evidence.
+
+### Dependency remediation and latest verification
+
+- Remediation PR: [#167](https://github.com/hawwanbashir/AGILE-PMIS/pull/167), merged to `staging`.
+- Merge commit: `103ce3a0d76c2f6284bee76d3ad836a8b3d83cd7`.
+- Next.js updated to `15.5.31`; Prisma and `@prisma/client` remain on `6.19.3` to avoid an untested major migration.
+- Replaced the vulnerable `xlsx` dependency with `exceljs-community@5.3.0`; the School Analytics export retains Summary, Schools, LGA Ranking and Class Enrolment worksheets.
+- Added tested dependency overrides for `deepmerge-ts`, `effect`, `minimatch` and `postcss`.
+- A clean isolated checkout passed `npm ci`, 47 contract tests, Prisma schema validation, Next.js production build and `npm audit --audit-level=low` with zero reported vulnerabilities.
+- GitHub staging verification run #390 (ID `51491854436`) passed; dependency audit run #6 (ID `51491854547`) passed with zero vulnerabilities.
+
+### Live staging smoke test
+
+After the merge, the deployed staging host `https://agilemis-staging.netlify.app` was checked:
+
+- `/` redirected to the login page and returned HTTP 200.
+- `/login` returned HTTP 200.
+- `/api/health` returned HTTP 200 with application status `ok` and database status `connected`.
+- `/api/lgas` and `/api/schools` returned HTTP 401 without a session, as expected for protected endpoints.
+
+These checks verify public login availability and health/database connectivity. They do not constitute authenticated role-by-role workflow acceptance. The Netlify PR preview for PR #167 returned database-unavailable 503 because that preview environment did not have the required database environment configured; the merged staging deployment health check succeeded.
+
+### Remaining release gates
+
+The following remain open and must not be marked complete based on CI alone:
+
+1. Authenticated role-by-role and LGA-isolation testing with approved staging test accounts.
+2. Full module workflows and programme-owner acceptance using synthetic data.
+3. Android and iOS installation and field workflow testing on real devices.
+4. Fresh current-staging backup and restore rehearsal. The previous restore rehearsal used a historical snapshot, and the snapshot quota issue remains unresolved.
+5. Exact release-candidate migration rehearsal and rollback/restore evidence.
+6. Accessibility, performance, support and operational readiness sign-off.
+
+**Production remains NOT APPROVED.** The staging changes above did not modify the production branch or production database. Finance and Procurement remain independent modules; their summaries are excluded from the dashboards as required.
