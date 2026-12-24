@@ -6,6 +6,7 @@ import { isStateWideRole } from "@/lib/lga-authorization";
 
 const str=(v:unknown,max=300)=>typeof v==="string"?v.trim().slice(0,max):"";
 export async function GET(request:Request){
+ const cacheHeaders={"Cache-Control":"no-store"};
  const access=await authorizeApi("workplans.read");if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
  const url=new URL(request.url),status=str(url.searchParams.get("status"),30),fiscalYear=Number(url.searchParams.get("fiscalYear"));
  try{
@@ -18,17 +19,19 @@ export async function GET(request:Request){
     AND (${status||null}::text IS NULL OR w."status"::text=${status||null})
     AND (${Number.isInteger(fiscalYear)&&fiscalYear>1900?fiscalYear:null}::int IS NULL OR w."fiscalYear"=${Number.isInteger(fiscalYear)&&fiscalYear>1900?fiscalYear:null})
    ORDER BY w."updatedAt" DESC LIMIT 500`;
-  return NextResponse.json({workplans:rows});
+  return NextResponse.json({workplans:rows},{headers:cacheHeaders});
  }catch(error){console.error("Workplans GET error:",error);return NextResponse.json({error:"Unable to retrieve workplans."},{status:500});}
 }
 export async function POST(request:Request){
  const access=await authorizeApi("workplans.manage");if(!access.ok)return NextResponse.json({error:access.error},{status:access.status});
  try{
-  const body=await request.json(),workplanCode=str(body.workplanCode,60),title=str(body.title,200),description=str(body.description,3000)||null,type=str(body.type,30).toUpperCase(),status="DRAFT";
+  let payload:unknown;try{payload=await request.json();}catch{return NextResponse.json({error:"Request body must contain valid JSON."},{status:400,headers:{"Cache-Control":"no-store"}});}
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))return NextResponse.json({error:"A valid workplan object is required."},{status:400,headers:{"Cache-Control":"no-store"}});
+  const body=payload as Record<string,unknown>,workplanCode=str(body.workplanCode,60),title=str(body.title,200),description=str(body.description,3000)||null,type=str(body.type,30).toUpperCase(),status="DRAFT";
   const startYear=Number(body.startYear),endYear=Number(body.endYear),fiscalYear=body.fiscalYear==null||body.fiscalYear===""?null:Number(body.fiscalYear),totalBudget=body.totalBudget==null||body.totalBudget===""?null:Number(body.totalBudget);
   if(!workplanCode||!title||!["ANNUAL","STRATEGIC"].includes(type)||!Number.isInteger(startYear)||!Number.isInteger(endYear)||startYear<2000||endYear<startYear||endYear>2200)return NextResponse.json({error:"Provide a unique code, title, valid workplan type and valid start/end years."},{status:400});
   if(fiscalYear!==null&&(!Number.isInteger(fiscalYear)||fiscalYear<2000||fiscalYear>2200))return NextResponse.json({error:"Fiscal year is invalid."},{status:400});
-  if(totalBudget!==null&&(!Number.isFinite(totalBudget)||totalBudget<0))return NextResponse.json({error:"Total budget must be a non-negative number."},{status:400});
+  if(totalBudget!==null&&(!Number.isFinite(totalBudget)||totalBudget<0||!/^\d+(?:\.\d{1,2})?$/.test(String(body.totalBudget).trim())))return NextResponse.json({error:"Total budget must be a non-negative number."},{status:400});
   const id=randomUUID();
   const row=await prisma.$transaction(async tx=>{
    const created=await tx.$queryRaw<Array<Record<string,unknown>>>`
@@ -38,9 +41,9 @@ export async function POST(request:Request){
    await tx.auditLog.create({data:{userId:access.user.id,action:"WORKPLAN_CREATED",entity:"Workplan",entityId:id,details:{workplanCode,type,startYear,endYear}}});
    return created[0];
   });
-  return NextResponse.json({workplan:row},{status:201});
+  return NextResponse.json({workplan:row},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(error){
-  if(typeof error==="object"&&error!==null&&"code" in error&&error.code==="P2010")return NextResponse.json({error:"Workplan code may already exist or a referenced user is invalid."},{status:409});
+  if(typeof error==="object"&&error!==null&&"code" in error&&error.code==="P2010")return NextResponse.json({error:"Workplan code may already exist or a referenced user is invalid."},{status:409,headers:{"Cache-Control":"no-store"}});
   console.error("Workplans POST error:",error);return NextResponse.json({error:"Unable to create workplan."},{status:500});
  }
 }
