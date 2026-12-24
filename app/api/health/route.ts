@@ -11,8 +11,10 @@ export async function GET() {
     // A lightweight query verifies that the configured database is reachable
     // from the current deployment, not merely that the Next.js process is alive.
     await prisma.$queryRaw`SELECT 1`;
-  } catch (error) {
-    console.error("AGILE-PMIS readiness check: database unavailable", error);
+  } catch {
+    // Do not log raw database exceptions: provider errors may contain internal
+    // connection details. The public response intentionally exposes no secrets.
+    console.error("AGILE-PMIS readiness check: database unavailable");
     database = "unavailable";
 
     return NextResponse.json(
