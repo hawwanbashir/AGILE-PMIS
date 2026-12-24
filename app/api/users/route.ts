@@ -72,9 +72,9 @@ export async function PATCH(request:Request) {
   }
   if(body.permissionOverrides!==undefined){
    if(access.user.role!=="SUPER_ADMIN")return NextResponse.json({error:"Only a Super Admin can assign module permissions."},{status:403});
-   if(!Array.isArray(body.permissionOverrides)||body.permissionOverrides.length>32||body.permissionOverrides.some((p:unknown)=>typeof p!=="string"||! /^[a-z_]+\\.(read|manage|submit|review|verify)$/.test(p)))return NextResponse.json({error:"Invalid module permission selection."},{status:400});
+   if(!Array.isArray(body.permissionOverrides)||body.permissionOverrides.length>32||body.permissionOverrides.some((p:unknown)=>typeof p!=="string"||!/^[a-z_]+\.(read|manage|submit|review|verify)$/.test(p)))return NextResponse.json({error:"Invalid module permission selection."},{status:400});
    const allowed=new Set(["dashboard.read","schools.read","schools.manage","school_population.read","school_population.manage","school_assets.read","school_assets.manage","academic_years.manage","projects.read","projects.manage","workplans.read","workplans.manage","monitoring.read","monitoring.submit","monitoring.review","indicators.read","indicators.manage","finance.read","finance.manage","procurement.read","procurement.manage","safeguarding.read","safeguarding.manage","grm.read","grm.manage","beneficiaries.read","beneficiaries.manage","beneficiaries.verify","users.read","users.manage","audit.read","reports.read"]);
-   if(body.permissionOverrides.some((p:string)=>!allowed.has(p)))return NextResponse.json({error:"Unknown module permission."},{status:400});
+   if(!Array.isArray(body.permissionOverrides)||body.permissionOverrides.length>32||body.permissionOverrides.some((p:unknown)=>typeof p!=="string"||!/^[a-z_]+\.(read|manage|submit|review|verify)$/.test(p)))return NextResponse.json({error:"Invalid module permission selection."},{status:400});
    data.permissionOverrides=[...new Set(body.permissionOverrides as string[])];
   }
   if(body.lgaId!==undefined){
