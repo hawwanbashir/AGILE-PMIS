@@ -1,29 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 const navigation = [
   ["Overview", "/dashboard", "⌂"],
+  ["School data", "/", "▤"],
   ["Schools", "/schools", "◇"],
+  ["School analytics", "/school-analytics", "▥"],
+  ["School population", "/school-population", "♙"],
+  ["Classes", "/school-classes", "▦"],
+  ["Academic years", "/academic-years", "▣"],
   ["Projects", "/projects", "▱"],
   ["Workplans", "/workplans", "▤"],
   ["Monitoring", "/monitoring", "⌁"],
   ["Infrastructure", "/infrastructure", "▥"],
-  ["M&E Indicators", "/indicators", "▥"],
+  ["Inspections", "/infrastructure/inspections", "✓"],
+  ["Infrastructure reports", "/infrastructure/performance", "▧"],
+  ["Facility assessments", "/facility-assessments", "⌂"],
+  ["Maintenance", "/infrastructure/maintenance", "⚒"],
+  ["M&E indicators", "/indicators", "▥"],
+  ["M&E performance", "/indicators/performance", "↗"],
   ["Finance", "/finance", "▣"],
+  ["Treasury", "/finance/treasury", "▤"],
   ["Procurement", "/procurement", "🛒"],
-  ["Beneficiaries", "/beneficiaries", "♙"],
+  ["Assets", "/school-assets", "▣"],
+  ["Asset stocktake", "/school-assets/stocktakes", "✓"],
   ["Safeguarding", "/safeguarding", "⛨"],
-  ["Reports", "/reports", "▧"],
-  ["User Management", "/users", "♧"],
+  ["User management", "/users", "♧"],
 ] as const;
 
 type Session = { user?: { fullName?: string; role?: string; email?: string } };
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(null);
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     let active = true;
     fetch("/api/auth/session", { cache: "no-store" })
@@ -32,12 +47,28 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       .catch(() => { if (active) setSession(null); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+        window.setTimeout(() => document.getElementById("agile-global-search")?.focus(), 0);
+      }
+      if (event.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const results = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return navigation.filter(([label, href]) => (!term || label.toLowerCase().includes(term) || href.toLowerCase().includes(term)) && href !== pathname).slice(0, 7);
+  }, [search, pathname]);
   const user = session?.user;
   const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   return (
     <div className="agile-shell">
       <aside className={`agile-sidebar ${open ? "agile-sidebar-open" : ""}`}>
-        <Link href="/dashboard" className="agile-brand">
+        <Link href="/dashboard" className="agile-brand" onClick={() => setOpen(false)}>
           <span className="agile-brand-mark">✺</span>
           <strong>AGILE<span>MIS</span></strong>
           <small>AGILE Programme Management<br/>Information System</small>
@@ -45,8 +76,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </Link>
         <nav aria-label="Programme modules" className="agile-side-nav">
           {navigation.map(([label, href, icon]) => (
-            <Link key={href} href={href} onClick={() => setOpen(false)} className={href === "/dashboard" ? "agile-nav-active" : ""}>
-              <span aria-hidden="true">{icon}</span>{label}{href !== "/dashboard" && <i>›</i>}
+            <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={pathname === href ? "page" : undefined} className={pathname === href ? "agile-nav-active" : ""}>
+              <span aria-hidden="true">{icon}</span>{label}
             </Link>
           ))}
         </nav>
@@ -55,11 +86,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="agile-main">
         <header className="agile-topbar">
           <button className="agile-menu-button" aria-label="Toggle navigation" onClick={() => setOpen(v => !v)}>☰</button>
-          <div className="agile-crumb"><b>AGILEMIS</b><span>/</span> Dashboard</div>
-          <div className="agile-search"><span>⌕</span><input aria-label="Search" placeholder="Search schools, projects, beneficiaries..." /><kbd>Ctrl + K</kbd></div>
-          <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span><span>⌄</span></div>
+          <div className="agile-crumb"><b>AGILEMIS</b><span>/</span> {navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace"}</div>
+          <div className="agile-search-wrap">
+            <div className="agile-search"><span>⌕</span><input id="agile-global-search" aria-label="Search programme modules" value={search} onFocus={() => setSearchOpen(true)} onChange={e => { setSearch(e.target.value); setSearchOpen(true); }} placeholder="Search programme modules..." /><kbd>Ctrl + K</kbd></div>
+            {searchOpen && <div className="agile-search-results">{results.length ? results.map(([label, href, icon]) => <Link key={href} href={href} onClick={() => { setSearch(""); setSearchOpen(false); }}><span>{icon}</span>{label}<i>↗</i></Link>) : <p>No matching module found.</p>}<button type="button" onClick={() => {setSearch("");setSearchOpen(false);}}>Close search</button></div>}
+          </div>
+          <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span></div>
         </header>
-        <div className="agile-content">{children}</div>
+        <div className="agile-content" onClick={() => searchOpen && setSearchOpen(false)}>{children}</div>
       </div>
     </div>
   );
