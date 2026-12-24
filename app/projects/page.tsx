@@ -22,6 +22,8 @@ export default function ProjectsPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
   async function load() {
     setLoading(true); setError("");
@@ -54,6 +56,11 @@ export default function ProjectsPage() {
 
   const field = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm";
   const filteredSchools = schools.filter(s => !form.lgaId || s.lgaId === form.lgaId);
+  const visibleProjects = projects.filter(p => {
+    const term = search.trim().toLowerCase();
+    const matchesText = !term || [p.projectCode,p.title,p.component,p.lga.name,p.school?.name ?? ""].some(value => value.toLowerCase().includes(term));
+    return matchesText && (statusFilter === "ALL" || p.status === statusFilter);
+  });
   return <main className="min-h-screen p-5 md:p-8"><div className="mx-auto max-w-7xl">
     <div className="mb-7"><p className="text-sm font-semibold uppercase tracking-wider text-blue-700">AGILEMIS · Infrastructure Management</p><h1 className="mt-1 text-3xl font-bold text-slate-900">Project Register</h1><p className="mt-2 text-slate-600">Register, track and review programme projects across Local Government Areas.</p></div>
     {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
@@ -74,9 +81,10 @@ export default function ProjectsPage() {
         <div className="md:col-span-2 lg:col-span-3"><button disabled={saving} className="rounded-lg bg-blue-800 px-5 py-2.5 font-semibold text-white hover:bg-blue-900 disabled:opacity-50">{saving ? "Saving…" : "Register project"}</button></div>
       </form>
     </section>
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Registered projects</h2><button onClick={()=>void load()} className="rounded-lg border px-3 py-2 text-sm">Refresh</button></div>
-      {loading ? <p className="py-8 text-slate-500">Loading projects…</p> : projects.length===0 ? <p className="py-8 text-slate-500">No projects found for your access scope.</p> :
-      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-slate-600"><tr>{["Code / Project","Component","LGA / School","Status","Approved budget","Contract"].map(x=><th key={x} className="p-3 font-semibold">{x}</th>)}</tr></thead><tbody>{projects.map(p=><tr key={p.id} className="border-t"><td className="p-3"><div className="font-semibold text-slate-900">{p.title}</div><div className="text-xs text-slate-500">{p.projectCode}</div></td><td className="p-3">{p.component}</td><td className="p-3">{p.lga.name}<div className="text-xs text-slate-500">{p.school?.name ?? "—"}</div></td><td className="p-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{p.status.replaceAll("_"," ")}</span></td><td className="p-3">{p.approvedBudget==null?"—":Number(p.approvedBudget).toLocaleString()}</td><td className="p-3">{p.contractAmount==null?"—":Number(p.contractAmount).toLocaleString()}</td></tr>)}</tbody></table></div>}
+    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Registered projects ({visibleProjects.length} of {projects.length})</h2><button onClick={()=>void load()} className="rounded-lg border px-3 py-2 text-sm">Refresh</button></div>
+      <div className="mt-4 grid gap-3 md:grid-cols-2"><label className="text-sm font-medium">Search projects<input aria-label="Search projects" placeholder="Search code, title, component, LGA or school" className={field+" mt-1"} value={search} onChange={e=>setSearch(e.target.value)} /></label><label className="text-sm font-medium">Filter by status<select className={field+" mt-1"} value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="ALL">All statuses</option>{Array.from(new Set(projects.map(p=>p.status))).sort().map(value=><option key={value} value={value}>{value.replaceAll("_"," ")}</option>)}</select></label></div>
+      {loading ? <p className="py-8 text-slate-500">Loading projects…</p> : projects.length===0 ? <p className="py-8 text-slate-500">No projects found for your access scope.</p> : visibleProjects.length===0 ? <p className="py-8 text-slate-500">No projects match the selected search and status filters.</p> :
+      <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-slate-50 text-slate-600"><tr>{["Code / Project","Component","LGA / School","Status","Approved budget","Contract"].map(x=><th key={x} className="p-3 font-semibold">{x}</th>)}</tr></thead><tbody>{visibleProjects.map(p=><tr key={p.id} className="border-t"><td className="p-3"><div className="font-semibold text-slate-900">{p.title}</div><div className="text-xs text-slate-500">{p.projectCode}</div></td><td className="p-3">{p.component}</td><td className="p-3">{p.lga.name}<div className="text-xs text-slate-500">{p.school?.name ?? "—"}</div></td><td className="p-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold">{p.status.replaceAll("_"," ")}</span></td><td className="p-3">{p.approvedBudget==null?"—":Number(p.approvedBudget).toLocaleString()}</td><td className="p-3">{p.contractAmount==null?"—":Number(p.contractAmount).toLocaleString()}</td></tr>)}</tbody></table></div>}
     </section>
   </div></main>;
 }
