@@ -8,8 +8,10 @@ type NavigationLink = readonly [label: string, href: string, icon: string];
 type NavigationGroup = { title: string; icon: string; links: NavigationLink[] };
 
 const moduleGroups: NavigationGroup[] = [
-  { title: "Programme Management", icon: "▣", links: [
+  { title: "Overview", icon: "⌂", links: [
     ["Programme overview", "/dashboard", "⌂"],
+  ] },
+  { title: "Programme Management", icon: "▣", links: [
     ["Projects", "/projects", "▱"],
     ["Workplans & activities", "/workplans", "▤"],
   ] },
