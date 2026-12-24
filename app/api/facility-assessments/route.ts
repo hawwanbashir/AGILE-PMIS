@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       orderBy: [{ assessedAt: "desc" }, { createdAt: "desc" }],
       take: 500,
     });
-    return NextResponse.json({ assessments });
+    return NextResponse.json({ assessments }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Facility assessment GET error:", error);
     return NextResponse.json({ error: "Unable to retrieve facility assessments." }, { status: 500 });
@@ -39,8 +39,14 @@ export async function POST(request: Request) {
   const access = await authorizeApi("school_assets.manage");
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid facility assessment payload is required." }, { status: 400 });
+    let payload: unknown;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) return NextResponse.json({ error: "A valid facility assessment payload is required." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    const body = payload as Record<string, unknown>;
     const schoolId = typeof body.schoolId === "string" ? body.schoolId.trim() : "";
     const facilityType = typeof body.facilityType === "string" ? body.facilityType.trim() : "";
     const facilityName = typeof body.facilityName === "string" ? body.facilityName.trim() : "";
@@ -67,7 +73,7 @@ export async function POST(request: Request) {
       await tx.auditLog.create({ data: { userId: access.user.id, action: "SCHOOL_FACILITY_ASSESSED", entity: "SchoolFacilityAssessment", entityId: created.id, details: { schoolId, facilityType, facilityName, conditionRating, functional } } });
       return created;
     });
-    return NextResponse.json({ assessment }, { status: 201 });
+    return NextResponse.json({ assessment }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Facility assessment POST error:", error);
     return NextResponse.json({ error: "Unable to record facility assessment." }, { status: 500 });
