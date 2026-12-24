@@ -21,6 +21,8 @@ jobs:
           cache: npm
       - name: Regenerate lockfile
         run: npm install --package-lock-only --ignore-scripts
+      - name: Apply compatible security fixes to lockfile
+        run: npm audit fix
       - name: Clean install
         run: npm ci --no-audit --no-fund
       - name: Run contract tests
