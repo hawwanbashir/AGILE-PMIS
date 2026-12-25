@@ -29,7 +29,15 @@ export default function ProjectsPage() {
     setLoading(true); setError("");
     try {
       const [p, l, s] = await Promise.all([fetch("/api/projects"), fetch("/api/lgas"), fetch("/api/schools")]);
-      const [pd, ld, sd] = await Promise.all([p.json(), l.json(), s.json()]);
+      const readJson = async (response: Response, label: string) => {
+        const raw = await response.text();
+        if (!raw.trim()) throw new Error(`${label} returned an empty response (HTTP ${response.status}).`);
+        try { return JSON.parse(raw) as Record<string, unknown> | unknown[]; }
+        catch { throw new Error(`${label} returned invalid JSON (HTTP ${response.status}).`); }
+      };
+      const [pd, ld, sd] = await Promise.all([
+        readJson(p, "Projects API"), readJson(l, "LGA API"), readJson(s, "Schools API")
+      ]);
       if (!p.ok || !l.ok || !s.ok) throw new Error(pd.error || ld.error || sd.error || "Unable to load project data.");
       setProjects(pd.projects ?? []);
       setLgas(Array.isArray(ld) ? ld : ld.lgas ?? []);
