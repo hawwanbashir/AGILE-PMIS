@@ -45,7 +45,7 @@ export default function DashboardClient() {
         }
         if (!response.ok) {
           const message = data && typeof data === "object" && "error" in data && typeof data.error === "string"
-            ? data.error
+            ? ("diagnostic" in data && typeof data.diagnostic === "string" ? `${data.error} Details: ${data.diagnostic}` : data.error)
             : `Unable to load dashboard metrics (HTTP ${response.status}).`;
           throw new Error(message);
         }
