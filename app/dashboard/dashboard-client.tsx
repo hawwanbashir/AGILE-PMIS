@@ -91,7 +91,7 @@ export default function DashboardClient() {
           <div className="workspace-list">{shortcuts.map(([title,desc,href,icon])=><Link href={href} key={href}><span className="workspace-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><i>›</i></Link>)}</div>
         </article>
         <article className="dashboard-panel lga-panel">
-          <div className="panel-heading"><div><h2>Performance by LGA</h2><p>School and project delivery by local government area</p></div><Link href="/reports">View reports →</Link></div>
+          <div className="panel-heading"><div><h2>Performance by LGA</h2><p>School and project delivery by local government area</p></div><Link href="/school-assets/reports">View reports →</Link></div>
           <div className="lga-table-wrap">{loading ? <p className="lga-loading">Loading LGA register…</p> : summary?.lgaBreakdown?.length ? <table className="lga-table"><thead><tr><th>Local Government Area</th>{summary.lgaBreakdown.some(row=>row.schools !== null) && <th>Schools</th>}{summary.lgaBreakdown.some(row=>row.projects !== null) && <th>Projects</th>}</tr></thead><tbody>{summary.lgaBreakdown.map(row=><tr key={row.name}><td>{row.name}</td>{row.schools !== null && <td>{fmt(row.schools)}</td>}{row.projects !== null && <td>{fmt(row.projects)}</td>}</tr>)}</tbody></table> : <div className="lga-empty"><b>No LGA records are available in your access scope.</b><small>When records are registered, this table will update automatically.</small></div>}</div>
         </article>
       </section>
