@@ -8,9 +8,9 @@ import { parseStrictDate } from "@/lib/date-validation";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function GET(request: Request) {
-  const access = await authorizeApi("projects.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   try {
+    const access = await authorizeApi("projects.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
     const { searchParams } = new URL(request.url);
     const lgaId = searchParams.get("lgaId");
     const status = searchParams.get("status");
@@ -42,9 +42,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const access = await authorizeApi("projects.manage");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   try {
+    const access = await authorizeApi("projects.manage");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
     let body: unknown;
     try {
       body = await request.json();
