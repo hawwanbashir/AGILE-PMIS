@@ -299,6 +299,7 @@ const filteredSchools = schools.filter((school) => {
                 <option value="Junior Secondary">Junior Secondary</option>
                 <option value="Senior Secondary">Senior Secondary</option>
                 <option value="Combined">Combined</option>
+                <option value="Non Formal School">Non Formal School</option>
               </select>
             </div>
 
