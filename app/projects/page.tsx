@@ -29,11 +29,26 @@ export default function ProjectsPage() {
     setLoading(true); setError("");
     try {
       const [p, l, s] = await Promise.all([fetch("/api/projects"), fetch("/api/lgas"), fetch("/api/schools")]);
-      const [pd, ld, sd] = await Promise.all([p.json(), l.json(), s.json()]);
-      if (!p.ok || !l.ok || !s.ok) throw new Error(pd.error || ld.error || sd.error || "Unable to load project data.");
-      setProjects(pd.projects ?? []);
-      setLgas(Array.isArray(ld) ? ld : ld.lgas ?? []);
-      setSchools(Array.isArray(sd) ? sd : sd.schools ?? []);
+      const readJson = async (response: Response, label: string) => {
+        const raw = await response.text();
+        if (!raw.trim()) throw new Error(`${label} returned an empty response (HTTP ${response.status}).`);
+        try { return JSON.parse(raw) as Record<string, unknown> | unknown[]; }
+        catch { throw new Error(`${label} returned invalid JSON (HTTP ${response.status}).`); }
+      };
+      const [pd, ld, sd] = await Promise.all([
+        readJson(p, "Projects API"), readJson(l, "LGA API"), readJson(s, "Schools API")
+      ]);
+      const errorMessage = (value: Record<string, unknown> | unknown[]) =>
+        !Array.isArray(value) && typeof value.error === "string" ? value.error : null;
+      if (!p.ok || !l.ok || !s.ok) {
+        throw new Error(errorMessage(pd) || errorMessage(ld) || errorMessage(sd) || "Unable to load project data.");
+      }
+      const projectData = !Array.isArray(pd) ? pd : {};
+      const lgaData = Array.isArray(ld) ? ld : !Array.isArray(ld) && Array.isArray(ld.lgas) ? ld.lgas : [];
+      const schoolData = Array.isArray(sd) ? sd : !Array.isArray(sd) && Array.isArray(sd.schools) ? sd.schools : [];
+      setProjects(Array.isArray(projectData.projects) ? projectData.projects as Project[] : []);
+      setLgas(lgaData as Lga[]);
+      setSchools(schoolData as School[]);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load data."); }
     finally { setLoading(false); }
   }

@@ -6,9 +6,9 @@ import { schoolLgaFilter, canAccessLga } from "@/lib/lga-authorization";
 
 // GET: Retrieve all registered schools
 export async function GET() {
-  const access = await authorizeApi("schools.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("schools.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const schools = await prisma.school.findMany({
       where: schoolLgaFilter(access.user),
       include: {
@@ -32,9 +32,9 @@ export async function GET() {
 
 // POST: Register a new school
 export async function POST(request: Request) {
-  const access = await authorizeApi("schools.manage");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("schools.manage");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const body = await request.json();
 
     const {

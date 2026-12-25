@@ -3,10 +3,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
-  const schoolAccess = await authorizeApi("schools.read");
-  const access = schoolAccess.ok ? schoolAccess : await authorizeApi("grm.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const schoolAccess = await authorizeApi("schools.read");
+    const access = schoolAccess.ok ? schoolAccess : await authorizeApi("grm.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const lgas = await prisma.lga.findMany({
       where: access.user.role === "SUPER_ADMIN" || access.user.role === "STATE_COORDINATOR" || access.user.role === "AUDITOR" || access.user.role === "EXECUTIVE_VIEWER" ? {} : { id: access.user.lgaId ?? "__NO_ASSIGNED_LGA__" },
       orderBy: {
