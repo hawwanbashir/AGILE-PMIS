@@ -21,7 +21,7 @@ const shortcuts = [
   ["Review monitoring visits", "Monitoring submissions and follow-up", "/monitoring", "⌁"],
   ["Review infrastructure", "Construction, inspections and maintenance", "/infrastructure", "▥"],
   ["Manage programme workplans", "Activities, targets and approvals", "/workplans", "▤"],
-  ["Open programme reports", "Verified programme and M&E reporting", "/reports", "▧"],
+  ["Open programme reports", "Verified school and programme reporting", "/school-assets/reports", "▧"],
 ] as const;
 
 export default function DashboardClient() {
