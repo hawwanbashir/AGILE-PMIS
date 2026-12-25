@@ -8,10 +8,11 @@ import { schoolLgaFilter } from "@/lib/lga-authorization";
 const noStore = { "Cache-Control": "no-store" };
 
 export async function GET() {
-  const access = await authorizeApi("dashboard.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
-
   try {
+    // Keep authentication/database lookups inside the guarded block. A schema
+    // mismatch here previously escaped the route handler and returned an empty 500.
+    const access = await authorizeApi("dashboard.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
     const user = access.user;
     const stateWide = ["SUPER_ADMIN", "STATE_COORDINATOR", "AUDITOR", "EXECUTIVE_VIEWER"].includes(user.role);
     const scopedLgaId = stateWide ? null : user.lgaId ?? "__NO_ASSIGNED_LGA__";
@@ -70,7 +71,12 @@ export async function GET() {
       generatedAt: new Date().toISOString(),
     }, { headers: noStore });
   } catch (error) {
+    const diagnostic = error instanceof Error ? error.message : "Unknown dashboard service error";
     console.error("Dashboard summary retrieval failed:", error);
-    return NextResponse.json({ error: "Unable to retrieve dashboard summary." }, { status: 500, headers: noStore });
+    return NextResponse.json({
+      error: "Unable to retrieve dashboard summary.",
+      diagnostic: process.env.NODE_ENV === "development" ? diagnostic : undefined,
+      requestId: crypto.randomUUID(),
+    }, { status: 500, headers: noStore });
   }
 }
