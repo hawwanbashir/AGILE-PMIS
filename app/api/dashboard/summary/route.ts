@@ -75,7 +75,7 @@ export async function GET() {
     console.error("Dashboard summary retrieval failed:", error);
     return NextResponse.json({
       error: "Unable to retrieve dashboard summary.",
-      diagnostic: process.env.NODE_ENV === "development" ? diagnostic : undefined,
+      diagnostic: process.env.AGILEMIS_ENV === "staging" ? diagnostic : undefined,
       requestId: crypto.randomUUID(),
     }, { status: 500, headers: noStore });
   }
