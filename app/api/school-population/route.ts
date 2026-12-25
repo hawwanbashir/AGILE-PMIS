@@ -182,6 +182,7 @@ export async function POST(request: Request) {
         waterAvailable: waterAvailable as boolean,
         electricityAvailable: electricityAvailable as boolean,
         toiletsAvailable: toiletsAvailable as boolean,
+        safetyFenceAvailable: safetyFenceAvailable as boolean,
       },
       include: {
         classEnrollments: true,
