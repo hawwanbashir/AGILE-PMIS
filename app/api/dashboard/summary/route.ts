@@ -7,7 +7,7 @@ import { schoolLgaFilter } from "@/lib/lga-authorization";
 
 const noStore = { "Cache-Control": "no-store" };
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     // Keep authentication/database lookups inside the guarded block. A schema
     // mismatch here previously escaped the route handler and returned an empty 500.
@@ -75,7 +75,7 @@ export async function GET() {
     console.error("Dashboard summary retrieval failed:", error);
     return NextResponse.json({
       error: "Unable to retrieve dashboard summary.",
-      diagnostic: (process.env.AGILEMIS_ENV === "staging" || process.env.SITE_NAME === "agilemis-staging" || process.env.URL?.includes("agilemis-staging.netlify.app")) ? diagnostic : undefined,
+      diagnostic: new URL(request.url).hostname === "agilemis-staging.netlify.app" ? diagnostic : undefined,
       requestId: crypto.randomUUID(),
     }, { status: 500, headers: noStore });
   }
