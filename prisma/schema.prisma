@@ -217,6 +217,7 @@ model SchoolPopulation {
   waterAvailable      Boolean @default(false)
   electricityAvailable Boolean @default(false)
   toiletsAvailable    Boolean @default(false)
+  safetyFenceAvailable Boolean @default(false)
 
   recordedAt      DateTime @default(now())
   updatedAt       DateTime @updatedAt

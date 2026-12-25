@@ -70,6 +70,7 @@ export async function POST(request: Request) {
       waterAvailable = false,
       electricityAvailable = false,
       toiletsAvailable = false,
+      safetyFenceAvailable = false,
     } = payload;
 
     if (typeof schoolId !== "string" || !schoolId.trim() || typeof academicYearId !== "string" || !academicYearId.trim()) {
@@ -95,7 +96,7 @@ export async function POST(request: Request) {
       numericValues.some(
         (value) => typeof value !== "number" || !Number.isSafeInteger(value) || value < 0
       ) ||
-      [waterAvailable, electricityAvailable, toiletsAvailable].some(value => typeof value !== "boolean")
+      [waterAvailable, electricityAvailable, toiletsAvailable, safetyFenceAvailable].some(value => typeof value !== "boolean")
     ) {
       return NextResponse.json(
         { error: "All population figures must be non-negative whole numbers." },
@@ -162,6 +163,7 @@ export async function POST(request: Request) {
         waterAvailable: waterAvailable as boolean,
         electricityAvailable: electricityAvailable as boolean,
         toiletsAvailable: toiletsAvailable as boolean,
+        safetyFenceAvailable: safetyFenceAvailable as boolean,
       },
       create: {
         schoolId,
@@ -180,6 +182,7 @@ export async function POST(request: Request) {
         waterAvailable: waterAvailable as boolean,
         electricityAvailable: electricityAvailable as boolean,
         toiletsAvailable: toiletsAvailable as boolean,
+        safetyFenceAvailable: safetyFenceAvailable as boolean,
       },
       include: {
         classEnrollments: true,

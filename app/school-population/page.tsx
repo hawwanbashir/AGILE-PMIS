@@ -38,6 +38,7 @@ type PopulationForm = {
   waterAvailable: boolean;
   electricityAvailable: boolean;
   toiletsAvailable: boolean;
+  safetyFenceAvailable: boolean;
 };
 
 const emptyForm: PopulationForm = {
@@ -53,6 +54,7 @@ const emptyForm: PopulationForm = {
   waterAvailable: false,
   electricityAvailable: false,
   toiletsAvailable: false,
+  safetyFenceAvailable: false,
 };
 
 export default function SchoolPopulationPage() {
@@ -162,6 +164,7 @@ const [classError, setClassError] = useState("");
             waterAvailable: data.waterAvailable,
             electricityAvailable: data.electricityAvailable,
             toiletsAvailable: data.toiletsAvailable,
+            safetyFenceAvailable: data.safetyFenceAvailable ?? false,
           });
 
           setHasRecord(true);
@@ -647,6 +650,7 @@ const [classError, setClassError] = useState("");
                       ["Water Available", "waterAvailable"],
                       ["Electricity Available", "electricityAvailable"],
                       ["Toilets Available", "toiletsAvailable"],
+                      ["School Safety Fence", "safetyFenceAvailable"],
                     ].map(([label, field]) => (
                       <label
                         key={field}
