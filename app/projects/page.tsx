@@ -38,10 +38,17 @@ export default function ProjectsPage() {
       const [pd, ld, sd] = await Promise.all([
         readJson(p, "Projects API"), readJson(l, "LGA API"), readJson(s, "Schools API")
       ]);
-      if (!p.ok || !l.ok || !s.ok) throw new Error(pd.error || ld.error || sd.error || "Unable to load project data.");
-      setProjects(pd.projects ?? []);
-      setLgas(Array.isArray(ld) ? ld : ld.lgas ?? []);
-      setSchools(Array.isArray(sd) ? sd : sd.schools ?? []);
+      const errorMessage = (value: Record<string, unknown> | unknown[]) =>
+        !Array.isArray(value) && typeof value.error === "string" ? value.error : null;
+      if (!p.ok || !l.ok || !s.ok) {
+        throw new Error(errorMessage(pd) || errorMessage(ld) || errorMessage(sd) || "Unable to load project data.");
+      }
+      const projectData = !Array.isArray(pd) ? pd : {};
+      const lgaData = Array.isArray(ld) ? ld : !Array.isArray(ld) && Array.isArray(ld.lgas) ? ld.lgas : [];
+      const schoolData = Array.isArray(sd) ? sd : !Array.isArray(sd) && Array.isArray(sd.schools) ? sd.schools : [];
+      setProjects(Array.isArray(projectData.projects) ? projectData.projects as Project[] : []);
+      setLgas(lgaData as Lga[]);
+      setSchools(schoolData as School[]);
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load data."); }
     finally { setLoading(false); }
   }
