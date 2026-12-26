@@ -5,9 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { canAccessSchoolLga } from "@/lib/lga-authorization";
 
 export async function GET(request: Request) {
-  const access = await authorizeApi("school_population.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("school_population.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const { searchParams } = new URL(request.url);
     const schoolId = searchParams.get("schoolId");
     const academicYearId = searchParams.get("academicYearId");
@@ -47,9 +47,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const access = await authorizeApi("school_population.manage");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("school_population.manage");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     let body: unknown;
     try { body = await request.json(); } catch { return NextResponse.json({ error: "Request body must contain valid JSON." }, { status: 400 }); }
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "A valid school population object is required." }, { status: 400 });
