@@ -30,6 +30,10 @@ test("health endpoint returns only safe operational diagnostics", () => {
   const route = source("app/api/health/route.ts");
   assert.match(route, /status: ready \? "ok" : "degraded"/);
   assert.match(route, /application: "AGILE-PMIS"/);
+  assert.match(route, /databaseTarget: safeDatabaseTarget\(\)/);
   assert.doesNotMatch(route, /console\.error\([^\n]*,\s*error\s*\)/);
-  assert.doesNotMatch(route, /error\.message|error\.stack|DATABASE_URL|DIRECT_URL|AUTH_SECRET/);
+  assert.doesNotMatch(route, /error\.message|error\.stack|DIRECT_URL|AUTH_SECRET/);
+  assert.doesNotMatch(route, /JSON\.stringify\(process\.env\)|process\.env\s*\}/);
+  assert.match(route, /const url = new URL\(raw\)/);
+  assert.doesNotMatch(route, /url\.password|url\.searchParams|raw\s*[,}]/);
 });
