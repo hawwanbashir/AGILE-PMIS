@@ -1,25 +1,15 @@
 import { authorizeApi } from "@/lib/api-authorization";
 
 import { NextRequest, NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import { canAccessSchoolLga } from "@/lib/lga-authorization";
 
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
-
-const prisma =
-  globalForPrisma.prisma ?? new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
 
 // GET: Retrieve class enrolment records for a school and academic year
 export async function GET(request: NextRequest) {
-  const access = await authorizeApi("school_population.read");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("school_population.read");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const { searchParams } = new URL(request.url);
 
     const schoolId = searchParams.get("schoolId");
@@ -121,9 +111,9 @@ export async function GET(request: NextRequest) {
 
 // POST: Save class-by-class enrolment records
 export async function POST(request: NextRequest) {
-  const access = await authorizeApi("school_population.manage");
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
   try {
+    const access = await authorizeApi("school_population.manage");
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
     const body = await request.json();
 
     const { schoolId, academicYearId, records } = body;
