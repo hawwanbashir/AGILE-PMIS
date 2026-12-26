@@ -12,7 +12,7 @@ function safeDatabaseTarget() {
     return {
       configured: true,
       host: url.hostname,
-      database: url.pathname.replace(/^\\//, "").split("/")[0] || "unknown",
+      database: url.pathname.replace(/^\//, "").split("/")[0] || "unknown",
       pooled: url.hostname.includes("-pooler."),
     };
   } catch {
