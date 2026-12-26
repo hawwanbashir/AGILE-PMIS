@@ -10,6 +10,7 @@ const customOrPublicRoutes = new Set([
   "app/api/auth/logout/route.ts",
   "app/api/auth/session/route.ts",
   "app/api/auth/bootstrap-admin/route.ts",
+  "app/api/staging/bootstrap-admin/route.ts",
   "app/api/mobile/auth/login/route.ts",
   "app/api/mobile/auth/logout/route.ts",
 ]);
