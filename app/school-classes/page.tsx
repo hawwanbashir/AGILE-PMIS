@@ -313,7 +313,7 @@ export default function SchoolClassesPage() {
           <p className="text-sm font-medium text-blue-200">
             AGILE-PMIS / EDUCATION MANAGEMENT
           </p>
-          <h1 className="mt-2 text-2xl font-bold md:text-3xl">
+          <h1 className="mt-2 text-2xl font-bold text-white md:text-3xl">
             School Class Management
           </h1>
           <p className="mt-2 text-sm text-slate-300">
