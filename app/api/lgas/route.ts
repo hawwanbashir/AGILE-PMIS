@@ -7,7 +7,7 @@ export async function GET() {
     const schoolAccess = await authorizeApi("schools.read");
     const access = schoolAccess.ok ? schoolAccess : await authorizeApi("grm.read");
     if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
-    const zamfaraLgaNames = ["Anka", "Bakura", "Birnin Magaji/Kiyaw", "Bukkuyum", "Bungudu", "Gummi", "Gusau", "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Tsafe", "Zurmi"];
+    const zamfaraLgaNames = ["Anka", "Bakura", "Birnin Magaji", "Bukkuyum", "Bungudu", "Gummi", "Gusau", "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Tsafe", "Zurmi"];
     const lgas = await prisma.lga.findMany({
       where: {
         name: { in: zamfaraLgaNames },
