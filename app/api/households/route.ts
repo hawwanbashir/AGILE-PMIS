@@ -12,6 +12,7 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const lgaId = clean(url.searchParams.get("lgaId"), 80);
   const search = clean(url.searchParams.get("search"), 100);
+  const scopedLgaId = isStateWideRole(access.user.role) ? null : access.user.lgaId ?? "__NO_ASSIGNED_LGA__";
   if (lgaId && !isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
     return NextResponse.json({ error: "You cannot access households outside your assigned LGA." }, { status: 403 });
   }
@@ -22,8 +23,7 @@ export async function GET(request: Request) {
         h."lgaId", h."createdAt", l."name" AS "lgaName",
         (SELECT count(*)::int FROM "Beneficiary" b WHERE b."householdId" = h."id") AS "beneficiaryCount"
       FROM "Household" h JOIN "Lga" l ON l."id" = h."lgaId"
-      WHERE (${isStateWideRole(access.user.role) ? null : access.user.lgaId}::text IS NULL
-        OR h."lgaId" = ${isStateWideRole(access.user.role) ? null : access.user.lgaId})
+      WHERE (${scopedLgaId}::text IS NULL OR h."lgaId" = ${scopedLgaId})
         AND (${lgaId || null}::text IS NULL OR h."lgaId" = ${lgaId || null})
         AND (${search || null}::text IS NULL OR concat_ws(' ', h."householdCode", h."headName", h."phone", h."community") ILIKE '%' || ${search || null} || '%')
       ORDER BY h."createdAt" DESC LIMIT 500

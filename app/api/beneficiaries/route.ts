@@ -16,6 +16,7 @@ export async function GET(request: Request) {
   const status = text(url.searchParams.get("status"), 30);
   const lgaId = text(url.searchParams.get("lgaId"), 80);
   const search = text(url.searchParams.get("search"), 100);
+  const scopedLgaId = isStateWideRole(access.user.role) ? null : access.user.lgaId ?? "__NO_ASSIGNED_LGA__";
   if (lgaId && !isStateWideRole(access.user.role) && lgaId !== access.user.lgaId) {
     return NextResponse.json({ error: "You cannot access beneficiaries outside your assigned LGA." }, { status: 403 });
   }
@@ -30,8 +31,7 @@ export async function GET(request: Request) {
       FROM "Beneficiary" b
       JOIN "Lga" l ON l."id" = b."lgaId"
       LEFT JOIN "Household" h ON h."id" = b."householdId"
-      WHERE (${isStateWideRole(access.user.role) ? null : access.user.lgaId}::text IS NULL
-        OR b."lgaId" = ${isStateWideRole(access.user.role) ? null : access.user.lgaId})
+      WHERE (${scopedLgaId}::text IS NULL OR b."lgaId" = ${scopedLgaId})
         AND (${lgaId || null}::text IS NULL OR b."lgaId" = ${lgaId || null})
         AND (${status || null}::text IS NULL OR b."registrationStatus" = ${status || null})
         AND (${search || null}::text IS NULL OR
