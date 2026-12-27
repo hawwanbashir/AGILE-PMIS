@@ -76,6 +76,15 @@ export async function POST(request: Request) {
   const community = text(body.community, 100) || null;
   const address = text(body.address, 240) || null;
   const vulnerabilityCategory = text(body.vulnerabilityCategory, 100) || null;
+  const beneficiaryCategory = text(body.beneficiaryCategory, 40) || "GENERAL";
+  const nin = text(body.nin, 11) || null;
+  const entryPoint = text(body.entryPoint, 40) || null;
+  const maritalStatus = text(body.maritalStatus, 20) || "UNSPECIFIED";
+  const photoData = text(body.photoData, 2_800_000) || null;
+  if (!["GENERAL", "ADOLESCENT_YOUNG_WOMAN"].includes(beneficiaryCategory)) return NextResponse.json({ error: "Select a valid beneficiary category." }, { status: 400 });
+  if (nin && !/^\\d{11}$/.test(nin)) return NextResponse.json({ error: "NIN must contain exactly 11 digits." }, { status: 400 });
+  if (!["UNSPECIFIED", "SINGLE", "MARRIED", "DIVORCED", "WIDOWED", "SEPARATED"].includes(maritalStatus)) return NextResponse.json({ error: "Select a valid marital status." }, { status: 400 });
+  if (photoData && !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photoData)) return NextResponse.json({ error: "Upload a valid JPG, PNG or WebP photo." }, { status: 400 });
 
   if (!firstName || !lastName || !lgaId || !interventionType || !beneficiaryCode) {
     return NextResponse.json({ error: "First name, last name, beneficiary code, intervention type and LGA are required." }, { status: 400 });
@@ -105,12 +114,14 @@ export async function POST(request: Request) {
         INSERT INTO "Beneficiary" (
           "id", "beneficiaryCode", "firstName", "middleName", "lastName", "gender",
           "dateOfBirth", "phone", "ward", "community", "address", "vulnerabilityCategory",
+          "beneficiaryCategory", "nin", "entryPoint", "maritalStatus", "photoData",
           "interventionType", "registrationStatus", "householdId", "lgaId", "registeredById",
           "createdAt", "updatedAt"
         ) VALUES (
           ${id}, ${beneficiaryCode}, ${firstName}, ${middleName}, ${lastName}, ${gender},
           ${dateOfBirth}, ${phone}, ${ward}, ${community},
-          ${address}, ${vulnerabilityCategory}, ${interventionType}, 'PENDING',
+          ${address}, ${vulnerabilityCategory}, ${beneficiaryCategory}, ${nin},
+          ${entryPoint}, ${maritalStatus}, ${photoData}, ${interventionType}, 'PENDING',
           ${householdId}, ${lgaId}, ${access.user.id}, NOW(), NOW()
         ) RETURNING "id", "beneficiaryCode", "firstName", "middleName", "lastName",
           "gender", "registrationStatus", "interventionType", "lgaId", "createdAt"
