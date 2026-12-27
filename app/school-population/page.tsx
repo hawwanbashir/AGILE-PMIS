@@ -571,8 +571,6 @@ const [classError, setClassError] = useState("");
                     {[
                       ["Male Teachers", "maleTeachers"],
                       ["Female Teachers", "femaleTeachers"],
-                      ["Qualified Teachers", "qualifiedTeachers"],
-                      ["Unqualified Teachers", "unqualifiedTeachers"],
                     ].map(([label, field]) => (
                       <div key={field}>
                         <label className="mb-1 block text-sm font-medium">
