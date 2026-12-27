@@ -82,7 +82,8 @@ export async function POST(request: Request) {
   const maritalStatus = text(body.maritalStatus, 20) || "UNSPECIFIED";
   const photoData = text(body.photoData, 2_800_000) || null;
   if (!["GENERAL", "ADOLESCENT_YOUNG_WOMAN"].includes(beneficiaryCategory)) return NextResponse.json({ error: "Select a valid beneficiary category." }, { status: 400 });
-  if (nin && !/^\\d{11}$/.test(nin)) return NextResponse.json({ error: "NIN must contain exactly 11 digits." }, { status: 400 });
+  if (nin && !/^\d{11}$/.test(nin)) return NextResponse.json({ error: "NIN must contain exactly 11 digits." }, { status: 400 });
+  if (entryPoint && !["JSS1", "SS1"].includes(entryPoint)) return NextResponse.json({ error: "Entry point must be JSS1 or SS1." }, { status: 400 });
   if (!["UNSPECIFIED", "SINGLE", "MARRIED", "DIVORCED", "WIDOWED", "SEPARATED"].includes(maritalStatus)) return NextResponse.json({ error: "Select a valid marital status." }, { status: 400 });
   if (photoData && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(photoData)) return NextResponse.json({ error: "Upload a valid JPG, PNG or WebP photo." }, { status: 400 });
 
