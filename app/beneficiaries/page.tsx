@@ -40,7 +40,9 @@ export default function BeneficiariesPage() {
    ]);
    const [ld,bd,hd,vd,sd]=await Promise.all([l.json(),b.json(),h.json(),v.json(),s.json()]);
    for(const [r,d] of [[l,ld],[b,bd],[h,hd],[v,vd],[s,sd]] as const) if(!r.ok) throw new Error(d.error||"Unable to load beneficiary workspace.");
-   setLgas(Array.isArray(ld)?ld:ld.lgas||[]);
+   const zamfaraLgaNames = ["Anka","Bakura","Birnin Magaji","Bukkuyum","Bungudu","Gummi","Gusau","Kaura Namoda","Maradun","Maru","Shinkafi","Talata Mafara","Tsafe","Zurmi"];
+   const availableLgas: Lga[] = Array.isArray(ld) ? ld : ld.lgas || [];
+   setLgas(availableLgas.filter(x => zamfaraLgaNames.includes(x.name)).sort((a,b) => zamfaraLgaNames.indexOf(a.name)-zamfaraLgaNames.indexOf(b.name)));
    setBeneficiaries(bd.beneficiaries||[]);setHouseholds(hd.households||[]);
    setVerifications(vd.verifications||[]);setSupport(sd.supportRecords||[]);
   } catch(e) {setError(e instanceof Error?e.message:"Unable to load beneficiary data.");}
