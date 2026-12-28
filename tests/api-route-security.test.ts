@@ -47,6 +47,14 @@ test("every protected API handler enforces route-level authorization", () => {
   );
 });
 
+test("beneficiary and household list queries fail closed when a scoped user has no LGA", () => {
+  for (const path of ["app/api/beneficiaries/route.ts", "app/api/households/route.ts"]) {
+    const source = readFileSync(resolve(process.cwd(), path), "utf8");
+    assert.match(source, /const scopedLgaId = isStateWideRole\\(access\\.user\\.role\\) \\? null : access\\.user\\.lgaId \\?\\? "__NO_ASSIGNED_LGA__"/);
+    assert.match(source, /WHERE \\(\\$\\{scopedLgaId\\}::text IS NULL OR [bh]\\."lgaId" = \\$\\{scopedLgaId\\}\\)/);
+  }
+});
+
 test("mobile session management is owner-scoped and never returns token hashes", () => {
   const source = readFileSync(join(apiRoot, "mobile", "auth", "sessions", "route.ts"), "utf8");
   assert.match(source, /authorizeApi\("dashboard\.read"\)/);
