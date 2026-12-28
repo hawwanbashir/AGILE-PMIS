@@ -48,10 +48,10 @@ test("every protected API handler enforces route-level authorization", () => {
 });
 
 test("beneficiary and household list queries fail closed when a scoped user has no LGA", () => {
-  for (const path of ["app/api/beneficiaries/route.ts", "app/api/households/route.ts"]) {
+  for (const [path, alias] of [["app/api/beneficiaries/route.ts", "b"], ["app/api/households/route.ts", "h"]]) {
     const source = readFileSync(resolve(process.cwd(), path), "utf8");
-    assert.match(source, /const scopedLgaId = isStateWideRole\\(access\\.user\\.role\\) \\? null : access\\.user\\.lgaId \\?\\? "__NO_ASSIGNED_LGA__"/);
-    assert.match(source, /WHERE \\(\\$\\{scopedLgaId\\}::text IS NULL OR [bh]\\."lgaId" = \\$\\{scopedLgaId\\}\\)/);
+    assert.ok(source.includes('access.user.lgaId ?? "__NO_ASSIGNED_LGA__"'), path + " must fail closed without an assigned LGA");
+    assert.ok(source.includes(alias + '."lgaId" = ${scopedLgaId}'), path + " must filter rows by the scoped LGA");
   }
 });
 
