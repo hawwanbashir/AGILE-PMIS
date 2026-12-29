@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sessionCookieName, verifySessionToken } from "@/lib/auth";
+import { PERMISSIONS, hasPermission, type Permission } from "@/lib/authorization";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
   // do not remain valid until the token expires.
   const user = await prisma.user.findUnique({
     where: { id: session.id },
-    select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true },
+    select: { id: true, fullName: true, email: true, role: true, lgaId: true, active: true, permissionOverrides: true },
   });
 
   if (!user || !user.active) {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, lgaId: user.lgaId } },
+    { user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, lgaId: user.lgaId, permissions: PERMISSIONS.filter((permission) => (hasPermission(user.role, permission as Permission) || user.permissionOverrides.includes(permission)) && !user.permissionOverrides.includes(`-${permission}`)) } },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
