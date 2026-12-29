@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import ExcelJS from "exceljs-community";
+// Use the browser build to avoid pulling Node-only streaming dependencies into the client bundle.
+// @ts-expect-error The package exposes runtime browser bundle without a dedicated subpath declaration.
+import ExcelJS from "exceljs-community/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
