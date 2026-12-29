@@ -72,6 +72,6 @@ test("GRM API returns permitted Zamfara LGA options from its authenticated scope
   assert.match(route, /id: access\.user\.lgaId \|\| "__NO_LGA__"/);
   assert.match(route, /name: \{ in: zamfaraLgaNames \}/);
   assert.match(route, /\{ grievances, lgas, report:/);
-  assert.match(page, /setLgas\(Array\.isArray\(d\.lgas\) \? d\.lgas : \[\]\)/);
+  assert.ok(page.includes("setLgas(Array.isArray(d.lgas)?d.lgas:[])"), "GRM page must consume LGA options from its authenticated API response");
   assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
 });
