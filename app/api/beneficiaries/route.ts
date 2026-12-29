@@ -146,7 +146,13 @@ export async function POST(request: Request) {
     if (error instanceof Error && error.message === "INVALID_HOUSEHOLD") {
       return NextResponse.json({ error: "The selected household does not exist in the selected LGA." }, { status: 400 });
     }
+    const dbError = error as { code?: unknown; meta?: { code?: unknown; message?: unknown }; message?: unknown };
+    const databaseCode = String(dbError?.meta?.code ?? dbError?.code ?? "");
+    const databaseMessage = String(dbError?.meta?.message ?? dbError?.message ?? "");
+    if (databaseCode === "P2002" || (databaseCode === "23505" && /beneficiaryCode/i.test(databaseMessage))) {
+      return NextResponse.json({ error: "This beneficiary code is already registered. Please use a unique code." }, { status: 409 });
+    }
     console.error("Beneficiary POST error:", error);
-    return NextResponse.json({ error: "Unable to register beneficiary. Check that the beneficiary code is unique." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to register beneficiary because of a database error. Please contact the system administrator if the problem persists." }, { status: 500 });
   }
 }
