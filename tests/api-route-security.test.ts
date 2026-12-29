@@ -85,3 +85,25 @@ test("global application shell exposes sign out and calls the logout endpoint", 
   assert.match(shell, /window\.location\.assign\("\/login"\)/);
   assert.match(logout, /maxAge: 0/);
 });
+
+
+test("GRM LGA options use a dedicated authenticated endpoint independent of the register query", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/grm/lgas/route.ts"), "utf8");
+  const page = readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8");
+  assert.match(route, /authorizeApi\("grm.read"\)/);
+  assert.match(route, /prisma\.lga\.findMany/);
+  assert.match(route, /ZamfaraLgaNames/);
+  assert.match(page, /fetch\("\/api\/grm\/lgas"/);
+  assert.match(page, /setLgas\(options\.lgas\)/);
+});
+
+test("module navigation and direct page rendering follow effective session permissions", () => {
+  const session = readFileSync(resolve(process.cwd(), "app/api/auth/session/route.ts"), "utf8");
+  const shell = readFileSync(resolve(process.cwd(), "components/AppShell.tsx"), "utf8");
+  assert.match(session, /permissions: PERMISSIONS\.filter/);
+  assert.match(shell, /permissions\.includes\(required\)/);
+  assert.match(shell, /Module access restricted/);
+  assert.match(shell, /requiredPagePermission/);
+  assert.match(shell, /visibleGroups\.map/);
+  assert.match(shell, /permissions\.includes\("grm\.manage"\)/);
+});
