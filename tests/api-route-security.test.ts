@@ -72,7 +72,8 @@ test("GRM API returns permitted Zamfara LGA options from its authenticated scope
   assert.match(route, /id: access\.user\.lgaId \|\| "__NO_LGA__"/);
   assert.match(route, /name: \{ in: zamfaraLgaNames \}/);
   assert.match(route, /\{ grievances, lgas, report:/);
-  assert.ok(page.includes("setLgas(Array.isArray(d.lgas)?d.lgas:[])"), "GRM page must consume LGA options from its authenticated API response");
+  assert.match(page, /fetch\("\/api\/grm\/lgas"/, "GRM page must load LGA options from its dedicated authenticated endpoint");
+  assert.match(page, /setLgas\(options\.lgas\)/, "GRM page must consume the dedicated LGA options response");
   assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
 });
 
@@ -105,5 +106,5 @@ test("module navigation and direct page rendering follow effective session permi
   assert.match(shell, /Module access restricted/);
   assert.match(shell, /requiredPagePermission/);
   assert.match(shell, /visibleGroups\.map/);
-  assert.match(shell, /permissions\.includes\("grm\.manage"\)/);
+  assert.match(readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8"), /permissions\.includes\("grm\.manage"\)/);
 });
