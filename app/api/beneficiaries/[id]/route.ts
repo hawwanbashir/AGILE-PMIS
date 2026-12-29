@@ -100,7 +100,7 @@ export async function DELETE(_request: Request, { params }: Context) {
       `;
       if (Number(linked[0]?.verifications ?? 0) > 0 || Number(linked[0]?.support ?? 0) > 0) throw new Error("LINKED_RECORDS");
       if (beneficiary.registrationStatus === "VERIFIED") throw new Error("VERIFIED_RECORD");
-      await tx.$queryRaw`DELETE FROM "Beneficiary" WHERE "id"=${id}`;
+      await tx.$executeRaw`DELETE FROM "Beneficiary" WHERE "id"=${id}`;
       await tx.auditLog.create({ data: { userId: access.user.id, action: "BENEFICIARY_DELETED", entity: "Beneficiary", entityId: id, details: { registrationStatus: beneficiary.registrationStatus } } });
     });
     return NextResponse.json({ message: "Beneficiary deleted successfully." });
