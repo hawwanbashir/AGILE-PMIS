@@ -71,6 +71,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   useEffect(() => {
     let active = true;
     fetch("/api/auth/session", { cache: "no-store" })
@@ -95,6 +97,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const term = search.trim().toLowerCase();
     return navigation.filter(([label, href]) => (!term || label.toLowerCase().includes(term) || href.toLowerCase().includes(term)) && href !== pathname).slice(0, 7);
   }, [search, pathname]);
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to sign out. Please try again.");
+      setSession(null);
+      window.location.assign("/login");
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Unable to sign out. Please try again.");
+      setSigningOut(false);
+    }
+  }
   const user = session?.user;
   const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
@@ -138,7 +154,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <div className="agile-search"><span>⌕</span><input id="agile-global-search" aria-label="Search programme modules" value={search} onFocus={() => setSearchOpen(true)} onChange={e => { setSearch(e.target.value); setSearchOpen(true); }} placeholder="Search programme modules..." /><kbd>Ctrl + K</kbd></div>
             {searchOpen && <div className="agile-search-results">{results.length ? results.map(([label, href, icon]) => <Link key={href + label} href={href} onClick={() => { setSearch(""); setSearchOpen(false); }}><span>{icon}</span>{label}<i>↗</i></Link>) : <p>No matching module found.</p>}<button type="button" onClick={() => {setSearch("");setSearchOpen(false);}}>Close search</button></div>}
           </div>
-          <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span></div>
+          <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span><button type="button" className="agile-signout" onClick={signOut} disabled={signingOut} aria-label="Sign out">{signingOut ? "Signing out…" : "Sign out"}</button>{signOutError && <span className="agile-signout-error" role="alert">{signOutError}</span>}</div>
         </header>
         <div className="agile-content" onClick={() => searchOpen && setSearchOpen(false)}>{children}</div>
       </div>
