@@ -75,3 +75,13 @@ test("GRM API returns permitted Zamfara LGA options from its authenticated scope
   assert.ok(page.includes("setLgas(Array.isArray(d.lgas)?d.lgas:[])"), "GRM page must consume LGA options from its authenticated API response");
   assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
 });
+
+
+test("global application shell exposes sign out and calls the logout endpoint", () => {
+  const shell = readFileSync(resolve(process.cwd(), "components/AppShell.tsx"), "utf8");
+  const logout = readFileSync(resolve(process.cwd(), "app/api/auth/logout/route.ts"), "utf8");
+  assert.match(shell, /className="agile-signout"/);
+  assert.match(shell, /fetch\("\/api\/auth\/logout", \{ method: "POST"/);
+  assert.match(shell, /window\.location\.assign\("\/login"\)/);
+  assert.match(logout, /maxAge: 0/);
+});

@@ -279,3 +279,5 @@ button { cursor: pointer; }
   }
   .agile-shell > .agile-main { margin-left: 0; }
 }
+
+.agile-signout{border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#173b5e;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.agile-signout:hover{background:#eef5fb;border-color:#8da8c3}.agile-signout:disabled{opacity:.6;cursor:wait}.agile-signout-error{position:absolute;right:18px;top:calc(100% + 4px);z-index:50;max-width:260px;border:1px solid #fecaca;border-radius:8px;background:#fff7f7;color:#991b1b;padding:8px 10px;font-size:11px;box-shadow:0 5px 18px #0f172a18}
