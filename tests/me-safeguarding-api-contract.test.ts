@@ -56,3 +56,18 @@ test("Safeguarding workflow allows only explicit forward transitions", () => {
   assert.match(validation, /CLOSED: \[\]/);
   assert.match(validation, /transitions\[current\]\?\.includes\(next\)/);
 });
+
+
+test("Safeguarding LGA options use a dedicated authenticated endpoint and enforce assigned-LGA scope", () => {
+  const api = source("app/api/safeguarding/lgas/route.ts");
+  const page = source("app/safeguarding/page.tsx");
+  assert.match(api, /authorizeApi\("safeguarding\.read"\)/);
+  assert.match(api, /SAFEGUARDING_OFFICER/);
+  assert.match(api, /ZAMFARA_LGA_NAMES/);
+  assert.match(api, /access\.user\.lgaId \?\? "__NO_ASSIGNED_LGA__"/);
+  assert.match(api, /isStateWideRole\(access\.user\.role\)/);
+  assert.match(api, /prisma\.lga\.findMany/);
+  assert.match(page, /fetch\("\/api\/safeguarding\/lgas"/);
+  assert.match(page, /setLgas\(Array\.isArray\(y\.lgas\) \? y\.lgas : \[\]\)/);
+  assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
+});
