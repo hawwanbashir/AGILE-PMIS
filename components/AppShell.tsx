@@ -63,11 +63,12 @@ const moduleGroups: NavigationGroup[] = [
 
 const navigation: NavigationLink[] = moduleGroups.flatMap(group => group.links);
 
-type Session = { user?: { fullName?: string; role?: string; email?: string } };
+type Session = { user?: { fullName?: string; role?: string; email?: string; permissions?: string[] } };
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [session, setSession] = useState<Session | null>(null);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -77,8 +78,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     let active = true;
     fetch("/api/auth/session", { cache: "no-store" })
       .then(r => r.ok ? r.json() : null)
-      .then(data => { if (active) setSession(data); })
-      .catch(() => { if (active) setSession(null); });
+      .then(data => { if (active) { setSession(data); setSessionLoaded(true); } })
+      .catch(() => { if (active) { setSession(null); setSessionLoaded(true); } });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -93,10 +94,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const user = session?.user;
+  const permissions = user?.permissions ?? [];
+  const permissionForPath = (path: string): string | null => {
+    if (path === "/dashboard") return "dashboard.read";
+    if (path.startsWith("/projects")) return "projects.read";
+    if (path.startsWith("/workplans")) return "workplans.read";
+    if (path.startsWith("/infrastructure") || path.startsWith("/school-assets") || path.startsWith("/facility-assessments")) return "school_assets.read";
+    if (path.startsWith("/schools") || path.startsWith("/school-analytics")) return "schools.read";
+    if (path.startsWith("/school-population") || path.startsWith("/school-classes")) return "school_population.read";
+    if (path.startsWith("/academic-years")) return "academic_years.manage";
+    if (path.startsWith("/monitoring")) return "monitoring.read";
+    if (path.startsWith("/indicators")) return "indicators.read";
+    if (path.startsWith("/finance")) return "finance.read";
+    if (path.startsWith("/procurement")) return "procurement.read";
+    if (path.startsWith("/beneficiaries")) return "beneficiaries.read";
+    if (path.startsWith("/grm")) return "grm.read";
+    if (path.startsWith("/safeguarding")) return "safeguarding.read";
+    if (path.startsWith("/users")) return "users.read";
+    return null;
+  };
+  const visibleGroups = moduleGroups.map(group => ({
+    ...group,
+    links: group.links.filter(([, href]) => {
+      const required = permissionForPath(href);
+      return !required || permissions.includes(required);
+    }),
+  })).filter(group => group.links.length > 0);
+  const navigation = visibleGroups.flatMap(group => group.links);
   const results = useMemo(() => {
     const term = search.trim().toLowerCase();
     return navigation.filter(([label, href]) => (!term || label.toLowerCase().includes(term) || href.toLowerCase().includes(term)) && href !== pathname).slice(0, 7);
-  }, [search, pathname]);
+  }, [search, pathname, session]);
   async function signOut() {
     if (signingOut) return;
     setSigningOut(true);
@@ -111,9 +140,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       setSigningOut(false);
     }
   }
-  const user = session?.user;
   const role = (user?.role || "Authorised user").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   const currentPage = navigation.find(([, href]) => href === pathname)?.[0] || "Programme workspace";
+  const requiredPagePermission = permissionForPath(pathname);
+  const pageRestricted = sessionLoaded && Boolean(requiredPagePermission) && !permissions.includes(requiredPagePermission as string);
 
   // Authentication screens use a focused, standalone layout without programme navigation.
   if (pathname === "/login") return <>{children}</>;
@@ -128,7 +158,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <b>Zamfara State</b>
         </Link>
         <nav aria-label="Programme modules" className="agile-side-nav">
-          {moduleGroups.map(group => {
+          {visibleGroups.map(group => {
             const active = group.links.some(([, href]) => pathname === href || (href !== "/" && pathname.startsWith(href + "/")));
             return (
               <details key={group.title} className="agile-nav-group" open={active}>
@@ -156,7 +186,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="agile-user"><span className="agile-avatar">♙</span><span><b>{role}</b><small>{user?.fullName || user?.email || "AGILEMIS user"}</small></span><button type="button" className="agile-signout" onClick={signOut} disabled={signingOut} aria-label="Sign out">{signingOut ? "Signing out…" : "Sign out"}</button>{signOutError && <span className="agile-signout-error" role="alert">{signOutError}</span>}</div>
         </header>
-        <div className="agile-content" onClick={() => searchOpen && setSearchOpen(false)}>{children}</div>
+        <div className="agile-content" onClick={() => searchOpen && setSearchOpen(false)}>{pageRestricted ? <main className="mx-auto mt-12 max-w-2xl rounded-xl border bg-white p-8 text-center"><h1 className="text-2xl font-bold text-slate-900">Module access restricted</h1><p className="mt-3 text-slate-600">Your account does not have permission to access this module. Contact your system administrator if you believe this is incorrect.</p><Link className="mt-5 inline-block rounded-lg bg-blue-800 px-5 py-2.5 font-semibold text-white" href="/dashboard">Return to overview</Link></main> : children}</div>
       </div>
     </div>
   );

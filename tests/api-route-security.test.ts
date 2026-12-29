@@ -72,7 +72,8 @@ test("GRM API returns permitted Zamfara LGA options from its authenticated scope
   assert.match(route, /id: access\.user\.lgaId \|\| "__NO_LGA__"/);
   assert.match(route, /name: \{ in: zamfaraLgaNames \}/);
   assert.match(route, /\{ grievances, lgas, report:/);
-  assert.ok(page.includes("setLgas(Array.isArray(d.lgas)?d.lgas:[])"), "GRM page must consume LGA options from its authenticated API response");
+  assert.match(page, /fetch\("\/api\/grm\/lgas"/, "GRM page must load LGA options from its dedicated authenticated endpoint");
+  assert.match(page, /setLgas\(options\.lgas\)/, "GRM page must consume the dedicated LGA options response");
   assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
 });
 
@@ -84,4 +85,26 @@ test("global application shell exposes sign out and calls the logout endpoint", 
   assert.match(shell, /fetch\("\/api\/auth\/logout", \{ method: "POST"/);
   assert.match(shell, /window\.location\.assign\("\/login"\)/);
   assert.match(logout, /maxAge: 0/);
+});
+
+
+test("GRM LGA options use a dedicated authenticated endpoint independent of the register query", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/grm/lgas/route.ts"), "utf8");
+  const page = readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8");
+  assert.match(route, /authorizeApi\("grm.read"\)/);
+  assert.match(route, /prisma\.lga\.findMany/);
+  assert.match(route, /ZamfaraLgaNames/);
+  assert.match(page, /fetch\("\/api\/grm\/lgas"/);
+  assert.match(page, /setLgas\(options\.lgas\)/);
+});
+
+test("module navigation and direct page rendering follow effective session permissions", () => {
+  const session = readFileSync(resolve(process.cwd(), "app/api/auth/session/route.ts"), "utf8");
+  const shell = readFileSync(resolve(process.cwd(), "components/AppShell.tsx"), "utf8");
+  assert.match(session, /permissions: PERMISSIONS\.filter/);
+  assert.match(shell, /permissions\.includes\(required\)/);
+  assert.match(shell, /Module access restricted/);
+  assert.match(shell, /requiredPagePermission/);
+  assert.match(shell, /visibleGroups\.map/);
+  assert.match(readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8"), /permissions\.includes\("grm\.manage"\)/);
 });
