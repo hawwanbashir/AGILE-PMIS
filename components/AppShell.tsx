@@ -96,6 +96,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   const user = session?.user;
   const permissions = user?.permissions ?? [];
+  useEffect(() => {
+    if (sessionLoaded && !user && pathname !== "/login") window.location.replace("/login");
+  }, [sessionLoaded, user, pathname]);
   const permissionForPath = (path: string): string | null => {
     if (path === "/dashboard") return "dashboard.read";
     if (path.startsWith("/projects")) return "projects.read";
@@ -147,6 +150,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   // Authentication screens use a focused, standalone layout without programme navigation.
   if (pathname === "/login") return <>{children}</>;
+  // Never render protected page content before the current session permissions are known.
+  if (!sessionLoaded) return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><p className="text-sm font-semibold text-slate-600" role="status">Checking your AGILEMIS access…</p></main>;
+  if (!user) return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><p className="text-sm text-slate-600" role="status">Redirecting to sign in…</p></main>;
 
   return (
     <div className="agile-shell">

@@ -108,3 +108,15 @@ test("module navigation and direct page rendering follow effective session permi
   assert.match(shell, /visibleGroups\.map/);
   assert.match(readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8"), /permissions\.includes\("grm\.manage"\)/);
 });
+
+
+test("session permissions match API super-admin override semantics and protected pages wait for session", () => {
+  const session = readFileSync(resolve(process.cwd(), "app/api/auth/session/route.ts"), "utf8");
+  const shell = readFileSync(resolve(process.cwd(), "components/AppShell.tsx"), "utf8");
+  const apiAuth = readFileSync(resolve(process.cwd(), "lib/api-authorization.ts"), "utf8");
+  assert.match(session, /user\.role === "SUPER_ADMIN" \|\| !user\.permissionOverrides\.includes/);
+  assert.match(apiAuth, /user\.role !== "SUPER_ADMIN" && user\.permissionOverrides\.includes/);
+  assert.match(shell, /Never render protected page content before the current session permissions are known/);
+  assert.match(shell, /if \(!sessionLoaded\) return/);
+  assert.match(shell, /window\.location\.replace\("\/login"\)/);
+});
