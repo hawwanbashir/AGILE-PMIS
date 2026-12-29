@@ -120,3 +120,15 @@ test("session permissions match API super-admin override semantics and protected
   assert.match(shell, /if \(!sessionLoaded\) return/);
   assert.match(shell, /window\.location\.replace\("\/login"\)/);
 });
+
+test("beneficiary registration migration and API error handling cover the current form fields", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/beneficiaries/route.ts"), "utf8");
+  const migration = readFileSync(resolve(process.cwd(), "prisma/migrations/20261230000100_add_beneficiary_registration_fields/migration.sql"), "utf8");
+  for (const field of ["beneficiaryCategory", "nin", "entryPoint", "maritalStatus", "photoData"]) {
+    assert.ok(migration.includes('"'+field+'"'), "migration must add "+field);
+    assert.ok(route.includes('"'+field+'"'), "registration API must persist "+field);
+  }
+  assert.match(route, /status: 409/);
+  assert.match(route, /database error/);
+  assert.doesNotMatch(route, /Unable to register beneficiary\. Check that the beneficiary code is unique/);
+});
