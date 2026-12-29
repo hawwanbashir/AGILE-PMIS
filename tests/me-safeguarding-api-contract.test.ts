@@ -68,6 +68,6 @@ test("Safeguarding LGA options use a dedicated authenticated endpoint and enforc
   assert.match(api, /isStateWideRole\(access\.user\.role\)/);
   assert.match(api, /prisma\.lga\.findMany/);
   assert.match(page, /fetch\("\/api\/safeguarding\/lgas"/);
-  assert.match(page, /setLgas\(Array\.isArray\(y\.lgas\) \? y\.lgas : \[\]\)/);
+  assert.match(page, /setLgas\(Array\.isArray\(y\.lgas\)\?y\.lgas:\[\]\)/);
   assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
 });
