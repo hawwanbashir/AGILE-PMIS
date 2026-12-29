@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json(
-    { user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, lgaId: user.lgaId, permissions: PERMISSIONS.filter((permission) => (hasPermission(user.role, permission as Permission) || user.permissionOverrides.includes(permission)) && !user.permissionOverrides.includes(`-${permission}`)) } },
+    { user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role, lgaId: user.lgaId, permissions: PERMISSIONS.filter((permission) => (hasPermission(user.role, permission as Permission) || user.permissionOverrides.includes(permission)) && (user.role === "SUPER_ADMIN" || !user.permissionOverrides.includes(`-${permission}`))) } },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
