@@ -63,3 +63,15 @@ test("mobile session management is owner-scoped and never returns token hashes",
   assert.match(source, /\(\{\s*tokenHash,\s*\.\.\.session\s*\}\)/);
   assert.match(source, /revokedAt:\s*null/);
 });
+
+
+test("GRM API returns permitted Zamfara LGA options from its authenticated scope", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/grm/route.ts"), "utf8");
+  const page = readFileSync(resolve(process.cwd(), "app/grm/page.tsx"), "utf8");
+  assert.match(route, /prisma\.lga\.findMany\(\{ where: lgaOptionsWhere/);
+  assert.match(route, /id: access\.user\.lgaId \|\| "__NO_LGA__"/);
+  assert.match(route, /name: \{ in: zamfaraLgaNames \}/);
+  assert.match(route, /\{ grievances, lgas, report:/);
+  assert.ok(page.includes("setLgas(Array.isArray(d.lgas)?d.lgas:[])"), "GRM page must consume LGA options from its authenticated API response");
+  assert.doesNotMatch(page, /fetch\("\/api\/lgas"/);
+});
