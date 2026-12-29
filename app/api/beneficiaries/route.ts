@@ -25,8 +25,8 @@ export async function GET(request: Request) {
     const rows = await prisma.$queryRaw<Array<Record<string, unknown>>>`
       SELECT b."id", b."beneficiaryCode", b."firstName", b."middleName", b."lastName",
         b."gender", b."dateOfBirth", b."phone", b."ward", b."community",
-        b."vulnerabilityCategory", b."interventionType", b."registrationStatus",
-        b."householdId", b."lgaId", b."createdAt", l."name" AS "lgaName",
+        b."vulnerabilityCategory", b."beneficiaryCategory", b."nin", b."entryPoint", b."maritalStatus",
+        b."ward", b."interventionType", b."registrationStatus", b."householdId", b."lgaId", b."createdAt", l."name" AS "lgaName",
         h."householdCode", h."headName"
       FROM "Beneficiary" b
       JOIN "Lga" l ON l."id" = b."lgaId"
