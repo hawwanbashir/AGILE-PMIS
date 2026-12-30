@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+// Use the browser build to avoid pulling Node-only streaming dependencies into the client bundle.
+// Explicit browser bundle prevents Node-only streaming modules (unzipper/S3) entering Next.js client build.
+import ExcelJS from "exceljs-community/dist/exceljs.min.js";
+import { jsPDF } from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type Lga = { id: string; name: string };
-type Beneficiary = { id: string; beneficiaryCode: string; firstName: string; middleName?: string|null; lastName: string; gender: string; phone?: string|null; interventionType: string; registrationStatus: string; lgaId: string; lgaName: string; householdCode?: string|null; community?: string|null };
+type Beneficiary = { id: string; beneficiaryCode: string; firstName: string; middleName?: string|null; lastName: string; gender: string; phone?: string|null; ward?: string|null; community?: string|null; vulnerabilityCategory?: string|null; beneficiaryCategory?: string; nin?: string|null; entryPoint?: string|null; maritalStatus?: string; householdId?: string|null; interventionType: string; registrationStatus: string; lgaId: string; lgaName: string; householdCode?: string|null };
 type Household = { id: string; householdCode: string; headName: string; householdSize: number; lgaId: string; lgaName: string; beneficiaryCount: number; community?: string|null };
 type Verification = { id: string; beneficiaryCode: string; firstName: string; lastName: string; status: string; verificationType: string; officerName: string; createdAt: string };
 type Support = { id: string; beneficiaryCode: string; firstName: string; lastName: string; supportType: string; amount?: string|number|null; quantity?: number|null; status: string; referenceNumber?: string|null; distributionDate?: string|null; createdAt: string };
@@ -25,11 +30,37 @@ export default function BeneficiariesPage() {
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [message,setMessage]=useState("");
+ const [editingId,setEditingId]=useState<string|null>(null);
  const [person,setPerson]=useState({beneficiaryCode:"",firstName:"",middleName:"",lastName:"",gender:"UNSPECIFIED",lgaId:"",interventionType:"Cash transfer",phone:"",ward:"",community:"",vulnerabilityCategory:"",householdId:"",beneficiaryCategory:"GENERAL",nin:"",entryPoint:"",maritalStatus:"UNSPECIFIED",photoData:""});
  const [home,setHome]=useState({householdCode:"",headName:"",lgaId:"",householdSize:"1",phone:"",ward:"",community:"",livelihood:""});
  const [review,setReview]=useState({beneficiaryId:"",verificationType:"DOCUMENT_AND_FIELD",status:"VERIFIED",findings:"",recommendations:""});
  const [assistance,setAssistance]=useState({beneficiaryId:"",supportType:"CASH",description:"",amount:"",quantity:"",distributionDate:"",referenceNumber:""});
 
+ function startEdit(x:Beneficiary) {
+  setEditingId(x.id);setError("");setMessage("");
+  setPerson({beneficiaryCode:x.beneficiaryCode,firstName:x.firstName,middleName:x.middleName||"",lastName:x.lastName,gender:x.gender||"UNSPECIFIED",lgaId:x.lgaId,interventionType:x.interventionType,phone:x.phone||"",ward:x.ward||"",community:x.community||"",vulnerabilityCategory:x.vulnerabilityCategory||"",householdId:x.householdId||"",beneficiaryCategory:x.beneficiaryCategory||"GENERAL",nin:x.nin||"",entryPoint:x.entryPoint||"",maritalStatus:x.maritalStatus||"UNSPECIFIED",photoData:""});
+  window.scrollTo({top:0,behavior:"smooth"});
+ }
+ async function deleteBeneficiary(x:Beneficiary) {
+  if(!window.confirm("Delete beneficiary "+x.beneficiaryCode+" ("+personName(x)+")? This cannot be undone. Records with verification/support history and verified beneficiaries are protected.")) return;
+  setBusy(true);setError("");setMessage("");
+  try {const r=await fetch("/api/beneficiaries/"+encodeURIComponent(x.id),{method:"DELETE"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to delete beneficiary.");setMessage("Beneficiary deleted.");await load();}
+  catch(e){setError(e instanceof Error?e.message:"Unable to delete beneficiary.");} finally{setBusy(false);}
+ }
+ async function exportExcel(rows:Beneficiary[]) {
+  try {const workbook=new ExcelJS.Workbook();const sheet=workbook.addWorksheet("Beneficiaries");
+   sheet.columns=[{header:"Beneficiary code",key:"code",width:22},{header:"Beneficiary name",key:"name",width:30},{header:"Gender",key:"gender",width:16},{header:"LGA",key:"lga",width:22},{header:"Community",key:"community",width:24},{header:"Intervention",key:"intervention",width:26},{header:"Registration status",key:"status",width:22}];
+   rows.forEach(x=>sheet.addRow({code:x.beneficiaryCode,name:personName(x),gender:x.gender,lga:x.lgaName,community:x.community||"",intervention:x.interventionType,status:x.registrationStatus}));
+   sheet.getRow(1).font={bold:true};sheet.views=[{state:"frozen",ySplit:1}];sheet.autoFilter={from:"A1",to:"G1"};
+   const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="AGILEMIS-beneficiary-register.xlsx";link.click();URL.revokeObjectURL(url);
+  } catch {setError("Unable to create the Excel export. Please try again.");}
+ }
+ function exportPdf(rows:Beneficiary[]) {
+  try {const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});doc.setFontSize(15);doc.text("AGILEMIS — Beneficiary Register",14,15);doc.setFontSize(9);doc.text("Exported: "+new Date().toLocaleString("en-NG")+" | Records: "+rows.length,14,22);
+   autoTable(doc,{startY:27,head:[["Beneficiary code","Beneficiary name","Gender","LGA","Community","Intervention","Status"]],body:rows.map(x=>[x.beneficiaryCode,personName(x),x.gender,x.lgaName,x.community||"",x.interventionType,x.registrationStatus]),styles:{fontSize:7,cellPadding:2},headStyles:{fillColor:[4,120,87]}});doc.save("AGILEMIS-beneficiary-register.pdf");
+  } catch {setError("Unable to create the PDF export. Please try again.");}
+ }
  async function load() {
   setLoading(true);setError("");
   try {
@@ -70,9 +101,9 @@ export default function BeneficiariesPage() {
   } catch(e) {setError(e instanceof Error?e.message:"Unable to update support record.");}
   finally {setBusy(false);}
  }
- async function submit(e:FormEvent<HTMLFormElement>,url:string,body:Record<string,unknown>,success:string,reset:()=>void) {
+ async function submit(e:FormEvent<HTMLFormElement>,url:string,body:Record<string,unknown>,success:string,reset:()=>void,method="POST") {
   e.preventDefault();setBusy(true);setError("");setMessage("");
-  try {const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"The request could not be completed.");setMessage(success);reset();await load();}
+  try {const r=await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"The request could not be completed.");setMessage(success);reset();await load();}
   catch(e){setError(e instanceof Error?e.message:"The request could not be completed.");}
   finally{setBusy(false);}
  }
@@ -90,9 +121,9 @@ export default function BeneficiariesPage() {
   <nav aria-label="Beneficiary sections" className="flex flex-wrap gap-2 rounded-xl border bg-white p-2">{tabs.map(t=><button key={t.id} type="button" onClick={()=>{setTab(t.id);setError("");setMessage("");}} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab===t.id?"bg-emerald-700 text-white":"text-slate-700 hover:bg-slate-100"}`}>{t.label}</button>)}</nav>
 
   {tab==="beneficiaries"&&<div className="grid gap-5 lg:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.5fr)]">
-   <section className="rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">Register beneficiary</h2><p className="mb-4 mt-1 text-xs text-slate-500">New registrations remain pending until independently verified.</p>
-    <form className="grid gap-3" onSubmit={e=>submit(e,"/api/beneficiaries",person,"Beneficiary registered and queued for verification.",()=>setPerson({beneficiaryCode:"",firstName:"",middleName:"",lastName:"",gender:"UNSPECIFIED",lgaId:"",interventionType:"Cash transfer",phone:"",ward:"",community:"",vulnerabilityCategory:"",householdId:"",beneficiaryCategory:"GENERAL",nin:"",entryPoint:"",maritalStatus:"UNSPECIFIED",photoData:""}))}>
-     <label className="text-sm font-medium">Beneficiary code *<input required maxLength={40} value={person.beneficiaryCode} onChange={e=>setPerson({...person,beneficiaryCode:e.target.value})} className={field} placeholder="e.g. BEN-GUS-0001"/></label>
+   <section className="rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">{editingId?"Update beneficiary":"Register beneficiary"}</h2><p className="mb-4 mt-1 text-xs text-slate-500">{editingId?"Update the permitted beneficiary details. Registration status and audit history are preserved.":"New registrations remain pending until independently verified."}</p>
+    <form className="grid gap-3" onSubmit={e=>submit(e,editingId?"/api/beneficiaries/"+encodeURIComponent(editingId):"/api/beneficiaries",person,editingId?"Beneficiary details updated successfully.":"Beneficiary registered and queued for verification.",()=>{setEditingId(null);setPerson({beneficiaryCode:"",firstName:"",middleName:"",lastName:"",gender:"UNSPECIFIED",lgaId:"",interventionType:"Cash transfer",phone:"",ward:"",community:"",vulnerabilityCategory:"",householdId:"",beneficiaryCategory:"GENERAL",nin:"",entryPoint:"",maritalStatus:"UNSPECIFIED",photoData:""});},editingId?"PATCH":"POST")}>
+     <label className="text-sm font-medium">Beneficiary code *<input required maxLength={40} disabled={!!editingId} value={person.beneficiaryCode} onChange={e=>setPerson({...person,beneficiaryCode:e.target.value})} className={field} placeholder="e.g. BEN-GUS-0001"/>{editingId&&<span className="text-xs text-slate-500">Beneficiary codes are locked after registration.</span>}</label>
      <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">First name *<input required value={person.firstName} onChange={e=>setPerson({...person,firstName:e.target.value})} className={field}/></label><label className="text-sm font-medium">Last name *<input required value={person.lastName} onChange={e=>setPerson({...person,lastName:e.target.value})} className={field}/></label></div>
      <label className="text-sm font-medium">Middle name<input value={person.middleName} onChange={e=>setPerson({...person,middleName:e.target.value})} className={field}/></label>
      <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Gender<select value={person.gender} onChange={e=>setPerson({...person,gender:e.target.value})} className={field}><option value="UNSPECIFIED">Unspecified</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option></select></label><label className="text-sm font-medium">LGA *<select required value={person.lgaId} onChange={e=>setPerson({...person,lgaId:e.target.value})} className={field}><option value="">Select LGA</option>{lgas.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label></div>
@@ -106,12 +137,12 @@ export default function BeneficiariesPage() {
      <label className="text-sm font-medium">Phone<input value={person.phone} onChange={e=>setPerson({...person,phone:e.target.value})} className={field}/></label>
      <div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Ward<input value={person.ward} onChange={e=>setPerson({...person,ward:e.target.value})} className={field}/></label><label className="text-sm font-medium">Community<input value={person.community} onChange={e=>setPerson({...person,community:e.target.value})} className={field}/></label></div>
      <label className="text-sm font-medium">Vulnerability category<input value={person.vulnerabilityCategory} onChange={e=>setPerson({...person,vulnerabilityCategory:e.target.value})} className={field}/></label>
-     <button disabled={busy||!lgas.length} className={button}> {busy?"Saving…":"Register beneficiary"} </button>
+     <div className="flex flex-wrap gap-2"><button disabled={busy||!lgas.length} className={button}>{busy?"Saving…":editingId?"Save changes":"Register beneficiary"}</button>{editingId&&<button type="button" disabled={busy} onClick={()=>{setEditingId(null);setPerson({beneficiaryCode:"",firstName:"",middleName:"",lastName:"",gender:"UNSPECIFIED",lgaId:"",interventionType:"Cash transfer",phone:"",ward:"",community:"",vulnerabilityCategory:"",householdId:"",beneficiaryCategory:"GENERAL",nin:"",entryPoint:"",maritalStatus:"UNSPECIFIED",photoData:""});}} className="rounded-lg border px-4 py-2.5 text-sm">Cancel edit</button>}</div>
     </form>
    </section>
-   <section className="min-w-0 rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Beneficiary register</h2><button type="button" onClick={()=>void load()} className="rounded-lg border px-3 py-2 text-sm">Refresh</button></div>
+   <section className="min-w-0 rounded-xl border bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-bold">Beneficiary register</h2><div className="flex flex-wrap gap-2"><button type="button" disabled={!filtered.length} onClick={()=>void exportExcel(filtered)} className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800 disabled:opacity-50">Download Excel</button><button type="button" disabled={!filtered.length} onClick={()=>void exportPdf(filtered)} className="rounded-lg border border-red-700 px-3 py-2 text-sm font-semibold text-red-800 disabled:opacity-50">Download PDF</button><button type="button" onClick={()=>void load()} className="rounded-lg border px-3 py-2 text-sm">Refresh</button></div></div>
     <div className="mt-4 grid gap-2 sm:grid-cols-2"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name, code, phone or LGA" className={field}/><select value={status} onChange={e=>setStatus(e.target.value)} className={field}><option value="">All registration statuses</option><option value="PENDING">Pending</option><option value="VERIFIED">Verified</option><option value="REJECTED">Rejected</option></select></div>
-    <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50"><tr>{["Code","Beneficiary","LGA","Intervention","Status"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody className="divide-y">{filtered.map(x=><tr key={x.id}><td className="p-3 font-semibold">{x.beneficiaryCode}</td><td className="p-3">{personName(x)}</td><td className="p-3">{x.lgaName}</td><td className="p-3">{x.interventionType}</td><td className="p-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{x.registrationStatus}</span></td></tr>)}{!loading&&!filtered.length&&<tr><td colSpan={5} className="p-5 text-center text-slate-500">No beneficiary records match this filter.</td></tr>}</tbody></table></div>
+    <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50"><tr>{["Code","Beneficiary","LGA","Intervention","Status","Actions"].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody className="divide-y">{filtered.map(x=><tr key={x.id}><td className="p-3 font-semibold">{x.beneficiaryCode}</td><td className="p-3">{personName(x)}</td><td className="p-3">{x.lgaName}</td><td className="p-3">{x.interventionType}</td><td className="p-3"><span className="rounded-full bg-slate-100 px-2 py-1 text-xs">{x.registrationStatus}</span></td><td className="p-3"><div className="flex gap-2"><button type="button" disabled={busy} onClick={()=>startEdit(x)} className="rounded-md border border-blue-300 px-2 py-1 text-xs font-semibold text-blue-800">Edit</button><button type="button" disabled={busy} onClick={()=>void deleteBeneficiary(x)} className="rounded-md border border-red-300 px-2 py-1 text-xs font-semibold text-red-700">Delete</button></div></td></tr>)}{!loading&&!filtered.length&&<tr><td colSpan={6} className="p-5 text-center text-slate-500">No beneficiary records match this filter.</td></tr>}</tbody></table></div>
    </section>
   </div>}
 

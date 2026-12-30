@@ -132,3 +132,31 @@ test("beneficiary registration migration and API error handling cover the curren
   assert.match(route, /database error/);
   assert.doesNotMatch(route, /Unable to register beneficiary\. Check that the beneficiary code is unique/);
 });
+
+
+test("beneficiary update and delete routes enforce management permission and protect audit-linked records", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/beneficiaries/[id]/route.ts"), "utf8");
+  assert.match(route, /authorizeApi\("beneficiaries\.manage"\)/);
+  assert.match(route, /export async function PATCH/);
+  assert.match(route, /export async function DELETE/);
+  assert.match(route, /isStateWideRole\(access\.user\.role\)/);
+  assert.match(route, /BeneficiaryVerification/);
+  assert.match(route, /BeneficiarySupport/);
+  assert.match(route, /LINKED_RECORDS/);
+  assert.match(route, /VERIFIED_RECORD/);
+  assert.match(route, /BENEFICIARY_UPDATED/);
+  assert.match(route, /BENEFICIARY_DELETED/);
+});
+
+test("beneficiary register provides filtered Excel and PDF exports without exporting NIN", () => {
+  const page = readFileSync(resolve(process.cwd(), "app/beneficiaries/page.tsx"), "utf8");
+  assert.match(page, /Download Excel/);
+  assert.match(page, /Download PDF/);
+  assert.match(page, /exportExcel\(filtered\)/);
+  assert.match(page, /exportPdf\(filtered\)/);
+  assert.match(page, /startEdit\(x\)/);
+  assert.match(page, /deleteBeneficiary\(x\)/);
+  assert.match(page, /exceljs-community/);
+  assert.match(page, /jspdf-autotable/);
+  assert.doesNotMatch(page.slice(page.indexOf("async function exportExcel"), page.indexOf("function exportPdf")), /nin:/);
+});
