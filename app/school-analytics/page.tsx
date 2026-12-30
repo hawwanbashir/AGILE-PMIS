@@ -459,8 +459,8 @@ const selectedSchoolName = selectedSchool
   ).length;
 
   return (
-    <main className="min-h-screen w-full bg-slate-100 p-3 sm:p-4 lg:p-5">
-      <div className="w-full max-w-none space-y-4">
+    <main className="school-analytics-page min-h-screen w-full bg-slate-100 p-3 sm:p-4 lg:p-5">
+      <div className="school-analytics-inner w-full max-w-none space-y-4">
 
         {/* Dashboard header */}
         <header className="w-full rounded-xl bg-slate-950 p-4 text-white shadow-lg sm:p-5 lg:p-6">

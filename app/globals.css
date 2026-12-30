@@ -281,3 +281,46 @@ button { cursor: pointer; }
 }
 
 .agile-signout{border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#173b5e;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.agile-signout:hover{background:#eef5fb;border-color:#8da8c3}.agile-signout:disabled{opacity:.6;cursor:wait}.agile-signout-error{position:absolute;right:18px;top:calc(100% + 4px);z-index:50;max-width:260px;border:1px solid #fecaca;border-radius:8px;background:#fff7f7;color:#991b1b;padding:8px 10px;font-size:11px;box-shadow:0 5px 18px #0f172a18}
+
+
+/* School Analytics: enforce the full workspace width inside the AGILEMIS shell. */
+.school-analytics-page {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+.school-analytics-page > .school-analytics-inner {
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  margin: 0 !important;
+}
+.school-analytics-page > .school-analytics-inner > header,
+.school-analytics-page > .school-analytics-inner > section,
+.school-analytics-page > .school-analytics-inner > footer {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+.school-analytics-page h1 {
+  color: #fff !important;
+  font-size: clamp(2rem, 3vw, 2.75rem) !important;
+  font-weight: 900 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.035em !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.15);
+}
+.school-analytics-page .school-analytics-inner > section.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .school-analytics-page .school-analytics-inner > section.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
