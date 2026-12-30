@@ -324,3 +324,47 @@ button { cursor: pointer; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* School Analytics: use the entire content canvas and eliminate the unused grid cell. */
+.agile-main:has(.school-analytics-page) {
+  width: calc(100% - 258px) !important;
+  min-width: 0 !important;
+}
+.agile-content:has(.school-analytics-page) {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+.agile-content > .school-analytics-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding-left: clamp(16px, 2vw, 30px) !important;
+  padding-right: clamp(16px, 2vw, 30px) !important;
+}
+.agile-content > .school-analytics-page > .school-analytics-inner {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.school-analytics-page .school-analytics-inner > section.grid {
+  display: grid !important;
+  width: 100% !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 16px !important;
+}
+.school-analytics-page .school-analytics-inner > section.grid > div:nth-child(3) {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+@media (max-width: 900px) {
+  .agile-main:has(.school-analytics-page) { width: 100% !important; }
+  .school-analytics-page .school-analytics-inner > section.grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .school-analytics-page .school-analytics-inner > section.grid > div:nth-child(3) {
+    grid-column: auto !important;
+  }
+}
