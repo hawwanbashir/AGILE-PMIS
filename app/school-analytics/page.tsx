@@ -459,18 +459,18 @@ const selectedSchoolName = selectedSchool
   ).length;
 
   return (
-    <main className="min-h-screen bg-slate-100 p-4 md:p-8">
-      <div className="mx-auto max-w-7xl">
+    <main className="min-h-screen w-full bg-slate-100 p-3 sm:p-4 lg:p-5">
+      <div className="w-full max-w-none space-y-4">
 
         {/* Dashboard header */}
-        <header className="rounded-2xl bg-slate-950 p-6 text-white shadow-lg md:p-8">
+        <header className="w-full rounded-xl bg-slate-950 p-4 text-white shadow-lg sm:p-5 lg:p-6">
           <p className="text-sm font-semibold uppercase tracking-widest text-blue-300">
             AGILE-PMIS | Education Management
           </p>
 
-          <div className="mt-3 flex flex-col justify-between gap-5 md:flex-row md:items-center">
+          <div className="mt-2 flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div>
-              <h1 className="text-3xl font-bold md:text-4xl">
+              <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white md:text-4xl">
                 School Analytics Dashboard
               </h1>
 
@@ -489,7 +489,7 @@ const selectedSchoolName = selectedSchool
           </div>
 
 
-<div className="mt-6 flex flex-wrap items-center gap-3">
+<div className="mt-4 flex flex-wrap items-center gap-2">
   <button
     type="button"
     onClick={exportToExcel}
@@ -517,7 +517,7 @@ const selectedSchoolName = selectedSchool
         </header>
 
         {/* Dashboard Filters */}
-<section className="mt-6 rounded-xl bg-white p-6 shadow">
+<section className="w-full rounded-xl bg-white p-4 shadow sm:p-5">
   <h2 className="mb-4 text-lg font-bold text-slate-800">
     Dashboard Filters
   </h2>
@@ -599,7 +599,7 @@ const selectedSchoolName = selectedSchool
         {data && summary && (
           <>
             {/* KPI cards */}
-            <section className="mt-6">
+            <section className="w-full">
               <h2 className="mb-4 text-xl font-bold text-slate-800">
                 Key Education Indicators
               </h2>
@@ -664,9 +664,9 @@ const selectedSchoolName = selectedSchool
             </section>
 
             {/* Student gender analysis */}
-            <section className="mt-6 grid gap-6 lg:grid-cols-2">
+            <section className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-2">
 
-              <div className="rounded-xl bg-white p-6 shadow">
+              <div className="min-w-0 rounded-xl bg-white p-5 shadow">
                 <h2 className="text-lg font-bold text-slate-800">
                   Student Gender Distribution
                 </h2>
@@ -740,7 +740,7 @@ const selectedSchoolName = selectedSchool
               </div>
 
 
-<div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div className="mt-0 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
   <div className="rounded-lg bg-cyan-50 p-4">
     <p className="text-sm text-slate-600">Male Students (%)</p>
     <p className="mt-1 text-2xl font-bold text-cyan-700">
@@ -773,7 +773,7 @@ const selectedSchoolName = selectedSchool
               {/* Education resources */}
               
 {/* Education resources */}
-<div className="rounded-xl bg-white p-6 shadow">
+<div className="min-w-0 rounded-xl bg-white p-5 shadow">
   <h2 className="text-lg font-bold text-slate-800">
     Education Resources and Facilities
   </h2>
@@ -984,8 +984,8 @@ const selectedSchoolName = selectedSchool
             </section>
            
 {/* School-by-School Comparison */}
-<section className="mt-6 overflow-hidden rounded-xl bg-white shadow">
-  <div className="p-6">
+<section className="w-full overflow-hidden rounded-xl bg-white shadow">
+  <div className="p-4 sm:p-5">
     <h2 className="text-xl font-bold text-slate-800">
       School-by-School Comparison
     </h2>
@@ -995,7 +995,7 @@ const selectedSchoolName = selectedSchool
     </p>
   </div>
 
-  <div className="overflow-x-auto px-6 pb-6">
+  <div className="overflow-x-auto px-4 pb-4 sm:px-5 sm:pb-5">
     {data?.schoolBreakdown && data.schoolBreakdown.length > 0 ? (
       <table className="w-full min-w-[1250px] text-left text-sm">
         <thead className="bg-slate-100 text-slate-700">
@@ -1137,7 +1137,7 @@ const selectedSchoolName = selectedSchool
             </section>
 
             {/* Footer note */}
-            <footer className="mt-6 rounded-xl bg-slate-900 p-5 text-sm text-slate-300">
+            <footer className="rounded-xl bg-slate-900 p-5 text-sm text-slate-300">
               <p className="font-semibold text-white">
                 AGILE-PMIS | School Analytics
               </p>
