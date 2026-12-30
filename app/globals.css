@@ -368,3 +368,44 @@ button { cursor: pointer; }
     grid-column: auto !important;
   }
 }
+
+
+/* Final route-scoped layout: use viewport space, not an inherited centered card width. */
+.agile-shell:has(.school-analytics-page) { width: 100%; min-width: 0; }
+.agile-shell:has(.school-analytics-page) > .agile-main {
+  width: calc(100vw - 258px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: 258px !important;
+}
+.agile-shell:has(.school-analytics-page) .agile-content {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+.agile-shell:has(.school-analytics-page) .school-analytics-page,
+.agile-shell:has(.school-analytics-page) .school-analytics-inner {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+.agile-shell:has(.school-analytics-page) .school-analytics-inner > section.grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  align-items: stretch !important;
+}
+.agile-shell:has(.school-analytics-page) .school-analytics-facilities {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  max-width: none !important;
+}
+@media (max-width: 900px) {
+  .agile-shell:has(.school-analytics-page) > .agile-main { width: 100% !important; margin-left: 0 !important; }
+  .agile-shell:has(.school-analytics-page) .school-analytics-inner > section.grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .agile-shell:has(.school-analytics-page) .school-analytics-facilities { grid-column: auto !important; }
+}
