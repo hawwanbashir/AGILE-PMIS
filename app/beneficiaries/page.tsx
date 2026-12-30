@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 // Use the browser build to avoid pulling Node-only streaming dependencies into the client bundle.
 // Explicit browser bundle prevents Node-only streaming modules (unzipper/S3) entering Next.js client build.
-// @ts-expect-error exceljs-community ships its browser bundle without a separate declaration file.
 import ExcelJS from "exceljs-community/dist/exceljs.min.js";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
