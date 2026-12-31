@@ -7,6 +7,14 @@ import { schoolLgaFilter } from "@/lib/lga-authorization";
 
 const noStore = { "Cache-Control": "no-store" };
 
+// Only the 14 official Zamfara LGAs belong in the state-wide overview.
+// Staging-only synthetic LGA fixtures remain in the database for linked test
+// records, but must not appear as real programme LGAs in dashboard reporting.
+const officialZamfaraLgaNames = [
+  "Anka", "Bakura", "Birnin Magaji", "Bukkuyum", "Bungudu", "Gummi", "Gusau",
+  "Kaura Namoda", "Maradun", "Maru", "Shinkafi", "Talata Mafara", "Tsafe", "Zurmi",
+];
+
 export async function GET(request: Request) {
   try {
     // Keep authentication/database lookups inside the guarded block. A schema
@@ -23,7 +31,10 @@ export async function GET(request: Request) {
     const canReadBeneficiaries = hasPermission(user.role, "beneficiaries.read");
     const canReadMonitoring = hasPermission(user.role, "monitoring.read");
 
-    const lgaWhere = stateWide ? {} : { id: user.lgaId ?? "__NO_ASSIGNED_LGA__" };
+    const lgaWhere = {
+      name: { in: officialZamfaraLgaNames },
+      ...(stateWide ? {} : { id: user.lgaId ?? "__NO_ASSIGNED_LGA__" }),
+    };
     const lgaCountSelect = {
       ...(canReadSchools ? { schools: true } : {}),
       ...(canReadProjects ? { projects: true } : {}),
