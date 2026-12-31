@@ -72,15 +72,24 @@ test("finance and procurement permissions follow least privilege", () => {
   assert.equal(hasPermission(UserRole.PROCUREMENT_OFFICER, "finance.manage"), false);
 });
 
-test("beneficiary verification enforces separation of duties", () => {
+test("beneficiary verification enforces separation of duties for non-admin users", () => {
   assert.deepEqual(beneficiaryVerificationEligibility({
-    registeredById: "officer-1", verifierId: "officer-1", registrationStatus: "PENDING",
+    registeredById: "officer-1", verifierId: "officer-1", registrationStatus: "PENDING", verifierRole: "LGA_OFFICER",
   }), { allowed: false, reason: "SELF_VERIFICATION" });
   assert.deepEqual(beneficiaryVerificationEligibility({
-    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "VERIFIED",
+    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "VERIFIED", verifierRole: "LGA_OFFICER",
   }), { allowed: false, reason: "ALREADY_REVIEWED" });
   assert.deepEqual(beneficiaryVerificationEligibility({
-    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "PENDING",
+    registeredById: "officer-1", verifierId: "officer-2", registrationStatus: "PENDING", verifierRole: "LGA_OFFICER",
+  }), { allowed: true });
+});
+
+test("Super Admin can verify own and previously reviewed beneficiary records", () => {
+  assert.deepEqual(beneficiaryVerificationEligibility({
+    registeredById: "super-admin-1", verifierId: "super-admin-1", registrationStatus: "PENDING", verifierRole: "SUPER_ADMIN",
+  }), { allowed: true });
+  assert.deepEqual(beneficiaryVerificationEligibility({
+    registeredById: "officer-1", verifierId: "super-admin-1", registrationStatus: "VERIFIED", verifierRole: "SUPER_ADMIN",
   }), { allowed: true });
 });
 
