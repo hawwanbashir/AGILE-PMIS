@@ -166,11 +166,11 @@ test("Super Admin beneficiary controls bypass ordinary self-review and deletion 
   const beneficiary = readFileSync(resolve(process.cwd(), "app/api/beneficiaries/[id]/route.ts"), "utf8");
   const support = readFileSync(resolve(process.cwd(), "app/api/beneficiary-support/[id]/route.ts"), "utf8");
   const page = readFileSync(resolve(process.cwd(), "app/beneficiaries/page.tsx"), "utf8");
-  assert.match(verification, /verifierRole:access\\.user\\.role/);
-  assert.match(beneficiary, /const isSuperAdmin = access\\.user\\.role === "SUPER_ADMIN"/);
+  assert.match(verification, /verifierRole:access\.user\.role/);
+  assert.match(beneficiary, /const isSuperAdmin = access\.user\.role === "SUPER_ADMIN"/);
   assert.match(beneficiary, /deletedVerificationCount/);
   assert.match(beneficiary, /deletedSupportCount/);
-  assert.match(support, /access\\.user\\.role !== "SUPER_ADMIN" && !isIndependentReviewer/);
-  assert.match(page, /userRole==="SUPER_ADMIN"\\|\\|x\\.registrationStatus==="PENDING"/);
+  assert.match(support, /access\.user\.role !== "SUPER_ADMIN" && !isIndependentReviewer/);
+  assert.match(page, /userRole==="SUPER_ADMIN"\|\|x\.registrationStatus==="PENDING"/);
   assert.match(page, /Super Admin can verify any beneficiary/);
 });
