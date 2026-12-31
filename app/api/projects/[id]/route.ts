@@ -24,7 +24,7 @@ export async function PATCH(request: Request, context: Context) {
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status, headers: noStore });
   try {
     const { id } = await context.params;
-    const existing = await prisma.project.findUnique({ where: { id }, select: { id: true, lgaId: true, schoolId: true, approvedBudget: true, contractAmount: true, startDate: true, expectedCompletion: true, actualCompletion: true } });
+    const existing = await prisma.project.findUnique({ where: { id }, select: { id: true, lgaId: true, schoolId: true, approvedBudget: true, contractAmount: true, startDate: true, expectedCompletion: true, actualCompletion: true, latitude: true, longitude: true } });
     if (!existing) return NextResponse.json({ error: "Project was not found." }, { status: 404, headers: noStore });
     if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) return NextResponse.json({ error: "You cannot manage this project." }, { status: 403, headers: noStore });
     let payload: unknown;
@@ -65,6 +65,24 @@ export async function PATCH(request: Request, context: Context) {
     }
     if (approvedBudget !== null && contractAmount !== null && contractAmount > approvedBudget) {
       return NextResponse.json({ error: "Contract amount cannot exceed the approved project budget." }, { status: 400, headers: noStore });
+    }
+
+    const parseCoordinate = (value: unknown, field: string, min: number, max: number): number | null | undefined => {
+      if (value === undefined) return undefined;
+      if (value === null || value === "") return null;
+      if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) throw new Error(field + " must be a valid decimal coordinate between " + min + " and " + max + ".");
+      return value;
+    };
+    try {
+      const latitude = parseCoordinate(body.latitude, "Latitude", -90, 90);
+      const longitude = parseCoordinate(body.longitude, "Longitude", -180, 180);
+      if ((latitude === null) !== (longitude === null) || (latitude === undefined) !== (longitude === undefined)) {
+        return NextResponse.json({ error: "Provide both project site latitude and longitude, or leave both empty." }, { status: 400, headers: noStore });
+      }
+      if (latitude !== undefined) data.latitude = latitude;
+      if (longitude !== undefined) data.longitude = longitude;
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid project coordinates." }, { status: 400, headers: noStore });
     }
 
     const parsedDates: Partial<Record<"startDate" | "expectedCompletion" | "actualCompletion", Date | null>> = {};

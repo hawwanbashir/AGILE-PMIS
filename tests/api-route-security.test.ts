@@ -192,3 +192,24 @@ test("school registration validates optional text and geographic coordinates bef
   assert.match(route, /action: "SCHOOL_CREATED"/);
   assert.match(route, /await tx\.auditLog\.create/);
 });
+
+
+test("project site coordinates are optional, paired, range-validated and displayed with a map link", () => {
+  const page = readFileSync(resolve(process.cwd(), "app/projects/page.tsx"), "utf8");
+  const route = readFileSync(resolve(process.cwd(), "app/api/projects/route.ts"), "utf8");
+  const detail = readFileSync(resolve(process.cwd(), "app/api/projects/[id]/route.ts"), "utf8");
+  const schema = readFileSync(resolve(process.cwd(), "prisma/schema.prisma"), "utf8");
+  const migration = readFileSync(resolve(process.cwd(), "prisma/migrations/20261231000100_add_project_site_coordinates/migration.sql"), "utf8");
+  assert.match(page, /Project site latitude/);
+  assert.match(page, /Project site longitude/);
+  assert.match(page, /Open map/);
+  assert.match(route, /Latitude", -90, 90/);
+  assert.match(route, /Longitude", -180, 180/);
+  assert.match(route, /Provide both project site latitude and longitude/);
+  assert.match(detail, /body\.latitude/);
+  assert.match(detail, /body\.longitude/);
+  assert.match(schema, /latitude\s+Float\?/);
+  assert.match(schema, /longitude\s+Float\?/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS "latitude" DOUBLE PRECISION/);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS "longitude" DOUBLE PRECISION/);
+});
