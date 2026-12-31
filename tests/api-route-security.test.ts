@@ -179,3 +179,16 @@ test("Super Admin can manage a GRM record they originally submitted", () => {
   const route = readFileSync(resolve(process.cwd(), "app/api/grm/[id]/route.ts"), "utf8");
   assert.match(route, /access\.user\.role !== "SUPER_ADMIN" && existing\.submittedById === access\.user\.id/);
 });
+
+
+test("school registration validates optional text and geographic coordinates before database writes", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/schools/route.ts"), "utf8");
+  assert.match(route, /function optionalText/);
+  assert.match(route, /function coordinate/);
+  assert.match(route, /Number\.isFinite\(parsed\)/);
+  assert.match(route, /parsed < min \|\| parsed > max/);
+  assert.match(route, /typeof body !== "object" \|\| Array\.isArray\(body\)/);
+  assert.match(route, /canAccessLga\(access\.user\.role, access\.user\.lgaId, lgaId\.value\)/);
+  assert.match(route, /action: "SCHOOL_CREATED"/);
+  assert.match(route, /await tx\.auditLog\.create/);
+});
