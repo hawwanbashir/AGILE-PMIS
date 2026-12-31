@@ -93,15 +93,24 @@ export async function DELETE(_request: Request, { params }: Context) {
       const beneficiary = rows[0];
       if (!beneficiary) throw new Error("NOT_FOUND");
       if (!isStateWideRole(access.user.role) && beneficiary.lgaId !== access.user.lgaId) throw new Error("FORBIDDEN");
+      const isSuperAdmin = access.user.role === "SUPER_ADMIN";
       const linked = await tx.$queryRaw<Array<{ verifications: bigint; support: bigint }>>`
         SELECT
           (SELECT COUNT(*) FROM "BeneficiaryVerification" WHERE "beneficiaryId"=${id}) AS "verifications",
           (SELECT COUNT(*) FROM "BeneficiarySupport" WHERE "beneficiaryId"=${id}) AS "support"
       `;
-      if (Number(linked[0]?.verifications ?? 0) > 0 || Number(linked[0]?.support ?? 0) > 0) throw new Error("LINKED_RECORDS");
-      if (beneficiary.registrationStatus === "VERIFIED") throw new Error("VERIFIED_RECORD");
+      const verificationCount = Number(linked[0]?.verifications ?? 0);
+      const supportCount = Number(linked[0]?.support ?? 0);
+      if (!isSuperAdmin && (verificationCount > 0 || supportCount > 0)) throw new Error("LINKED_RECORDS");
+      if (!isSuperAdmin && beneficiary.registrationStatus === "VERIFIED") throw new Error("VERIFIED_RECORD");
+      // Super Admin may delete any beneficiary. Remove dependent rows in the same
+      // transaction and retain the associated audit events plus a deletion summary.
+      if (isSuperAdmin) {
+        await tx.$executeRaw`DELETE FROM "BeneficiaryVerification" WHERE "beneficiaryId"=${id}`;
+        await tx.$executeRaw`DELETE FROM "BeneficiarySupport" WHERE "beneficiaryId"=${id}`;
+      }
       await tx.$executeRaw`DELETE FROM "Beneficiary" WHERE "id"=${id}`;
-      await tx.auditLog.create({ data: { userId: access.user.id, action: "BENEFICIARY_DELETED", entity: "Beneficiary", entityId: id, details: { registrationStatus: beneficiary.registrationStatus } } });
+      await tx.auditLog.create({ data: { userId: access.user.id, action: "BENEFICIARY_DELETED", entity: "Beneficiary", entityId: id, details: { registrationStatus: beneficiary.registrationStatus, deletedVerificationCount: isSuperAdmin ? verificationCount : 0, deletedSupportCount: isSuperAdmin ? supportCount : 0, superAdminOverride: isSuperAdmin } } });
     });
     return NextResponse.json({ message: "Beneficiary deleted successfully." });
   } catch (error) {

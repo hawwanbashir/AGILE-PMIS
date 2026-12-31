@@ -31,7 +31,7 @@ export async function POST(request:Request){
    const beneficiary=await tx.$queryRaw<Array<{id:string;lgaId:string;registeredById:string;registrationStatus:string}>>`SELECT "id","lgaId","registeredById","registrationStatus" FROM "Beneficiary" WHERE "id"=${beneficiaryId} FOR UPDATE`;
    if(!beneficiary[0])throw new Error("NOT_FOUND");
    if(!isStateWideRole(access.user.role)&&beneficiary[0].lgaId!==access.user.lgaId)throw new Error("FORBIDDEN");
-   const eligibility=beneficiaryVerificationEligibility({registeredById:beneficiary[0].registeredById,verifierId:access.user.id,registrationStatus:beneficiary[0].registrationStatus});
+   const eligibility=beneficiaryVerificationEligibility({registeredById:beneficiary[0].registeredById,verifierId:access.user.id,registrationStatus:beneficiary[0].registrationStatus,verifierRole:access.user.role});
    if(!eligibility.allowed)throw new Error(eligibility.reason);
    const row=await tx.$queryRaw<Array<Record<string,unknown>>>`
     INSERT INTO "BeneficiaryVerification" ("id","beneficiaryId","officerId","verificationType","status","findings","recommendations","verifiedAt","createdAt","updatedAt")

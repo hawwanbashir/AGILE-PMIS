@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const record = rows[0];
       if (!record) throw new Error("NOT_FOUND");
       if (!isStateWideRole(access.user.role) && record.lgaId !== access.user.lgaId) throw new Error("FORBIDDEN");
-      if (!isIndependentReviewer(record.recordedById, access.user.id)) throw new Error("SELF_REVIEW");
+      if (access.user.role !== "SUPER_ADMIN" && !isIndependentReviewer(record.recordedById, access.user.id)) throw new Error("SELF_REVIEW");
       const next = action === "APPROVE" ? "APPROVED" : action === "REJECT" ? "REJECTED" : "DISTRIBUTED";
       if (record.status !== "PENDING" && !(record.status === "APPROVED" && action === "DISTRIBUTE")) {
         throw new Error("INVALID_STATE");
