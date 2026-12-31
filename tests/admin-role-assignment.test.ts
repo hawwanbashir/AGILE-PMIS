@@ -36,3 +36,8 @@ test("module permissions are persisted, enforced and assignable only by Super Ad
   assert.match(api, /Only a Super Admin can assign module permissions/);
   assert.match(authorization, /hasUserOverride/);
 });
+
+test("module permission overrides reject values outside the canonical permission registry", () => {
+  assert.match(api, /PERMISSIONS\.includes\(p as Permission\)/);
+  assert.doesNotMatch(api, /const allowed=new Set/);
+});
