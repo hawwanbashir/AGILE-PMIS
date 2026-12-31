@@ -101,7 +101,7 @@ model Project {
   approvedBudget     Decimal?          @db.Decimal(18, 2)
   contractAmount     Decimal?          @db.Decimal(18, 2)
   startDate          DateTime?
-  expectedCompletion DateTime?
+  expectedCompletion DateTime?\n  latitude           Float?\n  longitude          Float?
   actualCompletion   DateTime?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
