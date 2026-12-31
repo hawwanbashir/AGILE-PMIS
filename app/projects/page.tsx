@@ -59,7 +59,8 @@ export default function ProjectsPage() {
     try {
       const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         ...form, approvedBudget: form.approvedBudget === "" ? null : Number(form.approvedBudget),
-        contractAmount: form.contractAmount === "" ? null : Number(form.contractAmount),\n        latitude: form.latitude === "" ? null : Number(form.latitude), longitude: form.longitude === "" ? null : Number(form.longitude),
+        contractAmount: form.contractAmount === "" ? null : Number(form.contractAmount),
+        latitude: form.latitude === "" ? null : Number(form.latitude), longitude: form.longitude === "" ? null : Number(form.longitude),
         schoolId: form.schoolId || null, startDate: form.startDate || null, expectedCompletion: form.expectedCompletion || null
       }) });
       const data = await response.json();
