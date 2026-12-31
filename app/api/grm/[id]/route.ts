@@ -31,7 +31,7 @@ export async function PATCH(request: Request, context: Context) {
       const existing = await tx.grievance.findUnique({ where: { id } });
       if (!existing) throw new Error("NOT_FOUND");
       if (!canAccessLga(access.user.role, access.user.lgaId, existing.lgaId)) throw new Error("LGA_DENIED");
-      if (existing.submittedById === access.user.id && status) throw new Error("INDEPENDENT_REVIEW_REQUIRED");
+      if (access.user.role !== "SUPER_ADMIN" && existing.submittedById === access.user.id && status) throw new Error("INDEPENDENT_REVIEW_REQUIRED");
       if (!status || !Object.values(GrievanceStatus).includes(status) || !transitions[existing.status].includes(status)) throw new Error("INVALID_TRANSITION");
       if (status === GrievanceStatus.RESOLVED && !resolutionNote) throw new Error("RESOLUTION_REQUIRED");
       const updated = await tx.grievance.update({ where: { id }, data: { status, ...(status === GrievanceStatus.RESOLVED ? { resolvedAt: new Date(), resolvedById: access.user.id, resolutionNote } : status === GrievanceStatus.UNDER_REVIEW ? { resolvedAt: null, resolvedById: null, resolutionNote: null } : {}) } });

@@ -174,3 +174,8 @@ test("Super Admin beneficiary controls bypass ordinary self-review and deletion 
   assert.match(page, /userRole==="SUPER_ADMIN"\|\|x\.registrationStatus==="PENDING"/);
   assert.match(page, /Super Admin can verify any beneficiary/);
 });
+
+test("Super Admin can manage a GRM record they originally submitted", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/grm/[id]/route.ts"), "utf8");
+  assert.match(route, /access\.user\.role !== "SUPER_ADMIN" && existing\.submittedById === access\.user\.id/);
+});
