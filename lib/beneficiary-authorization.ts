@@ -4,14 +4,16 @@ export type BeneficiaryVerificationEligibility = {
 };
 
 /**
- * A registration must be reviewed by someone other than its creator, and
- * only pending registrations can enter the initial verification decision.
+ * Non-admin users must independently review pending registrations. Super Admin
+ * may verify their own or previously reviewed records under system-wide authority.
  */
 export function beneficiaryVerificationEligibility(input: {
   registeredById: string;
   verifierId: string;
   registrationStatus: string;
+  verifierRole?: string;
 }): BeneficiaryVerificationEligibility {
+  if (input.verifierRole === "SUPER_ADMIN") return { allowed: true };
   if (input.registeredById === input.verifierId) {
     return { allowed: false, reason: "SELF_VERIFICATION" };
   }
